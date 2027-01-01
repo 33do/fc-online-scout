@@ -1,7 +1,8 @@
 /* FC 온라인 상대 분석기 — 기본 앱 셸 캐시 서비스 워커
    정적 파일(HTML·매니페스트·아이콘)을 캐시해 두었다가 네트워크가 없어도 화면을 보여 줍니다.
-   NEXON Open API(open.api.nexon.com) 등 외부 도메인 요청은 가로채지 않고 네트워크로 그대로 보냅니다. */
-const CACHE_NAME = 'fc-scout-v1';
+   NEXON Open API(open.api.nexon.com)와 캡처 글자 읽기(OCR)에 쓰는 CDN(cdn.jsdelivr.net,
+   tessdata.projectnaptha.com) 등 외부 도메인 요청은 가로채지 않고 네트워크로 그대로 보냅니다. */
+const CACHE_NAME = 'fc-scout-v2';
 const CORE_ASSETS = [
   './',
   './index.html',

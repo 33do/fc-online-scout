@@ -123,6 +123,66 @@ button{cursor:pointer;}
 }
 button:focus-visible{outline:2px solid var(--text);outline-offset:2px;}
 
+/* ---------- capture help + OCR ---------- */
+.cap-help{
+  background:var(--card);border-radius:16px;padding:10px 12px;
+  display:flex;flex-direction:column;gap:10px;min-width:0;
+}
+.cap-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0;}
+.cap-lead{display:flex;align-items:flex-start;gap:8px;min-width:0;flex:1 1 260px;}
+.cap-ico{flex:0 0 auto;color:var(--quiet);margin-top:2px;}
+.cap-txt{margin:0;font-size:13.5px;line-height:1.6;font-weight:600;color:var(--text);min-width:0;}
+.cap-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto;}
+.cap-btn,.cap-toggle{
+  flex:0 0 auto;min-height:40px;padding:0 13px;border:0;border-radius:999px;
+  background:var(--fill);color:var(--text);font-size:13px;font-weight:700;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;
+  transition:transform .12s ease-out;
+}
+.cap-btn:active,.cap-toggle:active{transform:scale(.97);}
+.cap-btn{background:var(--key);color:var(--on-key);}
+.cap-toggle .chev{display:inline-block;font-size:10px;line-height:1;transition:transform .15s ease-out;}
+.cap-toggle[aria-expanded="true"] .chev{transform:rotate(180deg);}
+.cap-panel{min-width:0;border-top:1px solid var(--fill-2);padding-top:10px;}
+.cap-panel[hidden]{display:none;}
+.cap-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.cap-list li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:13.5px;line-height:1.55;color:var(--text);}
+.cap-list .how{flex:0 0 auto;font-weight:700;}
+.cap-list .what{flex:1 1 240px;min-width:0;color:var(--quiet);font-weight:500;}
+.cap-list .what b,.cap-note b{color:var(--text);font-weight:700;}
+kbd{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:12px;font-weight:700;letter-spacing:.01em;line-height:1.45;
+  background:var(--fill);color:var(--text);border-radius:6px;padding:1px 6px;
+  white-space:nowrap;display:inline-block;
+}
+.cap-note{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--quiet);}
+.ocr-box{
+  display:flex;align-items:flex-start;gap:10px;min-width:0;
+  background:var(--fill);border-radius:12px;padding:10px 12px;
+}
+.ocr-box[hidden]{display:none;}
+.ocr-spin{
+  flex:0 0 auto;width:18px;height:18px;margin-top:2px;border-radius:50%;
+  border:2px solid var(--fill-2);border-top-color:var(--text);
+  animation:ocrspin .8s linear infinite;
+}
+@keyframes ocrspin{to{transform:rotate(360deg);}}
+.ocr-thumb{
+  flex:0 0 auto;display:block;width:auto;height:auto;max-width:150px;max-height:64px;
+  border-radius:6px;background:#FFFFFF;border:1px solid var(--fill-2);
+}
+.ocr-body{flex:1 1 auto;min-width:0;}
+.ocr-k{display:block;font-size:12px;font-weight:700;color:var(--quiet);line-height:1.4;}
+.ocr-name{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.3;overflow-wrap:anywhere;color:var(--text);}
+.ocr-msg{margin:0;font-size:13.5px;line-height:1.5;font-weight:600;color:var(--text);min-width:0;}
+.ocr-note{margin:4px 0 0;font-size:12.5px;line-height:1.5;color:var(--quiet);}
+.ocr-x{
+  flex:0 0 auto;border:0;background:transparent;color:var(--quiet);
+  min-width:36px;min-height:36px;border-radius:999px;font-size:15px;font-weight:700;line-height:1;
+}
+.ocr-x:active{background:var(--fill-2);}
+
 /* ---------- main ---------- */
 .main{display:block;}
 .report{display:flex;flex-direction:column;gap:14px;}
@@ -226,13 +286,15 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px;}
 @media (min-width:900px){
   .hero{
     display:grid;grid-template-columns:auto minmax(280px,1fr) auto;
+    grid-template-areas:"brand search pills" "cap cap cap" "history history history";
     align-items:center;column-gap:16px;row-gap:12px;
   }
-  .brand{grid-column:1;}
+  .brand{grid-area:brand;}
   .brand p{display:none;}
-  .search{grid-column:2;}
-  .pills{grid-column:3;justify-content:flex-end;}
-  .history{grid-column:1 / -1;}
+  .search{grid-area:search;}
+  .pills{grid-area:pills;justify-content:flex-end;}
+  .cap-help{grid-area:cap;}
+  .history{grid-area:history;}
   .report{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start;}
   .big{font-size:34px;}
 }
@@ -271,6 +333,30 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px;}
       </div>
       <button type="submit" id="goBtn" class="go">분석</button>
     </form>
+    <div class="cap-help" id="capHelp" aria-label="캡처 방법 안내">
+      <div class="cap-bar">
+        <div class="cap-lead">
+          <svg class="cap-ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <p class="cap-txt"><kbd>PrtScn</kbd> (Print Screen) 키 1번: 전체 화면 바로 복사 → 여기서 <kbd>Ctrl + V</kbd></p>
+        </div>
+        <div class="cap-acts">
+          <button type="button" id="capFileBtn" class="cap-btn" aria-label="스크린샷 이미지 선택">이미지 선택</button>
+          <button type="button" id="capBtn" class="cap-toggle" aria-expanded="false" aria-controls="capPanel">안 되는 경우 <span class="chev" aria-hidden="true">▾</span></button>
+        </div>
+        <input type="file" id="capFile" accept="image/*" hidden>
+      </div>
+      <div class="ocr-box" id="ocrBox" role="status" aria-live="polite" hidden></div>
+      <div class="cap-panel" id="capPanel" hidden>
+        <ul class="cap-list">
+          <li><span class="how"><kbd>Alt + PrtScn</kbd></span><span class="what">듀얼 모니터일 때 <b>현재 게임 창만 딱</b> 복사</span></li>
+          <li><span class="how"><kbd>Win + Shift + S</kbd></span><span class="what"><kbd>PrtScn</kbd> 키가 없는 키보드일 때 → 위쪽 막대에서 <b>전체 화면(네모) 아이콘</b> 클릭</span></li>
+          <li><span class="how">노트북 · 미니 키보드</span><span class="what"><kbd>Fn + Ins</kbd>, <kbd>Fn + S</kbd> 등 자판에 작게 <kbd>PrtSc</kbd>가 적힌 조합 확인</span></li>
+          <li><span class="how"><kbd>Win + G</kbd> (게임 바)</span><span class="what">왼쪽 위 <b>카메라 아이콘</b> 클릭 → 파일로 저장</span></li>
+          <li><span class="how">윈도우 11에서 캡처 도구가 뜰 때</span><span class="what"><b>설정 → 접근성 → 키보드</b>에서 <b>“PrtScn 키를 사용하여 화면 캡처 열기”</b> 끄기 → 즉시 복사됨</span></li>
+        </ul>
+        <p class="cap-note">공식경기 대기 화면 <b>전체 화면 스크린샷</b>을 붙여넣으면 오른쪽 상대 구단주명을 자동으로 읽어요. 휴대폰에서는 <b>이미지 선택</b> 버튼으로 스크린샷을 넣으세요.</p>
+      </div>
+    </div>
     <div class="pills" id="matchPills" role="group" aria-label="경기 유형 선택">
       <button type="button" class="pill is-on" data-mt="50" aria-pressed="true">공식경기 <span class="pn">50</span></button>
       <button type="button" class="pill" data-mt="52" aria-pressed="false">감독모드 <span class="pn">52</span></button>
@@ -1627,6 +1713,299 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px;}
       });
   }
 
+  /* =========================================================================
+     capture → OCR: read the opponent (right-hand) nickname from a screenshot
+     -------------------------------------------------------------------------
+     FC Online's official-match ready screen draws the Team Info panel relative
+     to the screen CENTER and sizes it by the screen HEIGHT, so every box below
+     is in units of the image height h, measured from the horizontal center:
+       x:  center + 0.050h  ..  center + 0.430h
+           (nickname text starts near center + 0.093h; the right edge stops
+            before the right player model, which starts near center + 0.48h)
+       y:  0.455h .. 0.522h   (name text sits at 0.475h .. 0.502h)
+     Same numbers hold for 16:9 (1920x1080: 1005..1424 x 491..564) and for
+     ultrawide 21:9 (2560x1080, or the verified 1515x648 screenshot where the
+     crop lands at x 790..1036, y 295..338 and the name at 818..907, 308..324).
+     ========================================================================= */
+  var CAP = { x0: 0.050, x1: 0.430, y0: 0.455, y1: 0.522 };
+  var OCR_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  var OCR_SCALE = 4;              // crop is enlarged 4x before Tesseract reads it
+  var OCR_MIN_CONF = 55;          // below this we fill the box but ask for a check
+  var ocrSeq = 0, ocrWorkerK = null, ocrWorkerE = null, ocrScriptP = null;
+
+  function loadTesseractScript(){
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (ocrScriptP) return ocrScriptP;
+    ocrScriptP = new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      s.src = OCR_SRC; s.async = true;
+      s.onload = function(){ if (window.Tesseract) resolve(window.Tesseract); else reject(new Error('tesseract missing')); };
+      s.onerror = function(){ ocrScriptP = null; reject(new Error('tesseract load failed')); };
+      document.head.appendChild(s);
+    });
+    return ocrScriptP;
+  }
+
+  function otsuThreshold(hist, total){
+    var sum = 0, i;
+    for (i = 0; i < 256; i++) sum += i * hist[i];
+    var sumB = 0, wB = 0, best = -1, thr = 127;
+    for (i = 0; i < 256; i++) {
+      wB += hist[i]; if (!wB) continue;
+      var wF = total - wB; if (!wF) break;
+      sumB += i * hist[i];
+      var d = sumB / wB - (sum - sumB) / wF;
+      var v = wB * wF * d * d;
+      if (v > best) { best = v; thr = i; }
+    }
+    return thr;
+  }
+
+  /* Crop the opponent nickname area, turn it into dark text on white and enlarge it. */
+  function prepareCaptureCanvas(img){
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!w || !h) return null;
+    var cx = w / 2;
+    var bx = Math.max(0, Math.min(w - 1, Math.round(cx + CAP.x0 * h)));
+    var ex = Math.max(bx + 1, Math.min(w, Math.round(cx + CAP.x1 * h)));
+    var by = Math.max(0, Math.min(h - 1, Math.round(CAP.y0 * h)));
+    var ey = Math.max(by + 1, Math.min(h, Math.round(CAP.y1 * h)));
+    var W = ex - bx, H = ey - by;
+    if (W < 8 || H < 8) return null;
+
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, bx, by, W, H, 0, 0, W, H);
+    var d = ctx.getImageData(0, 0, W, H).data;
+    var L = new Float32Array(W * H), low = new Uint8Array(W * H);
+    var hist = new Array(256).fill(0), n = 0, i, p;
+    for (i = 0, p = 0; i < W * H; i++, p += 4) {
+      var r = d[p], g = d[p + 1], b = d[p + 2];
+      var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      var v = 0.299 * r + 0.587 * g + 0.114 * b;
+      L[i] = v;
+      /* coloured pixels (gold badges, stars) are dropped: only the white name text stays */
+      if (mx - mn <= 70) { low[i] = 1; hist[Math.min(255, Math.max(0, Math.round(v)))]++; n++; }
+    }
+    if (!n) return null;
+    var thr = otsuThreshold(hist, n);
+
+    var minX = W, maxX = -1, minY = H, maxY = -1, cnt = 0;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var k = y * W + x;
+      if (low[k] && L[k] > thr) {
+        cnt++;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+    if (!cnt) return null;
+    var tW = maxX - minX + 1, tH = maxY - minY + 1;
+    /* a single line of text is roughly 1/3 of the crop height; reject empty or fully bright crops */
+    if (tH < H * 0.12 || tH > H * 0.95) return null;
+
+    var pad = Math.max(4, Math.round(tH * 0.35));
+    var x0 = Math.max(0, minX - pad), y0 = Math.max(0, minY - pad);
+    var x1 = Math.min(W - 1, maxX + pad), y1 = Math.min(H - 1, maxY + pad);
+    var bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+
+    var src = document.createElement('canvas'); src.width = bw; src.height = bh;
+    var sctx = src.getContext('2d');
+    var id = sctx.createImageData(bw, bh), out = id.data;
+    var lo = thr - 35, hi = thr + 55;
+    for (var yy = 0; yy < bh; yy++) for (var xx = 0; xx < bw; xx++) {
+      var ii = (yy + y0) * W + (xx + x0), jj = (yy * bw + xx) * 4, val;
+      if (!low[ii]) val = 255;
+      else {
+        var t = (L[ii] - lo) / (hi - lo);
+        if (t < 0) t = 0; if (t > 1) t = 1;
+        val = Math.round(255 * (1 - t));      /* invert: white text on dark → black on white */
+      }
+      out[jj] = out[jj + 1] = out[jj + 2] = val; out[jj + 3] = 255;
+    }
+    sctx.putImageData(id, 0, 0);
+
+    var sc = OCR_SCALE, margin = 24;
+    var oc = document.createElement('canvas');
+    oc.width = bw * sc + margin * 2; oc.height = bh * sc + margin * 2;
+    var octx = oc.getContext('2d');
+    octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, oc.width, oc.height);
+    octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
+    octx.drawImage(src, margin, margin, bw * sc, bh * sc);
+    return { canvas: oc, thumb: oc.toDataURL('image/png') };
+  }
+
+  function isHangulChar(s){ return /[\uAC00-\uD7A3\u3131-\u318E]/.test(s || ''); }
+
+  /* The Korean model reads small Latin letters as digits ("esc" → "656"), while the
+     English model reads Latin cleanly but turns Hangul into noise. Keep Hangul from the
+     kor+eng pass, and for every non-Hangul run splice in the letters the eng pass found
+     at the same x position. */
+  function fuseOcr(kor, eng){
+    var ks = (kor && kor.symbols) || [];
+    var es = (eng && eng.symbols) || [];
+    if (!ks.length) return { text: (kor && kor.text) || '', conf: Math.round((kor && kor.confidence) || 0) };
+    var out = '', confSum = 0, confN = 0, k = 0;
+    while (k < ks.length) {
+      var sym = ks[k], ch = sym.text || '';
+      if (isHangulChar(ch)) { out += ch; confSum += (sym.confidence || 0); confN++; k++; continue; }
+      var j = k;
+      while (j < ks.length && !isHangulChar(ks[j].text)) j++;
+      var startX = sym.bbox.x0;
+      var endX = (j < ks.length) ? ks[j].bbox.x0 : Math.max(sym.bbox.x0, ks[j - 1].bbox.x1) + 2;
+      var picked = '', pSum = 0, pN = 0;
+      for (var e = 0; e < es.length; e++) {
+        var s = es[e], mid = (s.bbox.x0 + s.bbox.x1) / 2;
+        if (mid >= startX - 4 && mid < endX && /^[A-Za-z0-9]+$/.test(String(s.text || ''))) {
+          picked += s.text; pSum += (s.confidence || 0); pN++;
+        }
+      }
+      if (picked) { out += picked; confSum += pSum; confN += pN; }
+      else {
+        for (var q = k; q < j; q++) { out += (ks[q].text || ''); confSum += (ks[q].confidence || 0); confN++; }
+      }
+      k = j;
+    }
+    return { text: out, conf: confN ? Math.round(confSum / confN) : 0 };
+  }
+
+  function normalizeOcrNick(s){
+    var t = String(s || '').replace(/\s+/g, '');
+    t = t.replace(/^[^0-9A-Za-z\uAC00-\uD7A3\u3131-\u318E]+/, '');
+    t = t.replace(/[^0-9A-Za-z\uAC00-\uD7A3\u3131-\u318E]+$/, '');
+    return t;
+  }
+
+  function setOcrStatus(msg, opts){
+    var box = $('#ocrBox'); if (!box) return;
+    var busy = !!(opts && opts.busy);
+    box.hidden = false;
+    var msgEl = box.querySelector('.ocr-msg'), spin = box.querySelector('.ocr-spin');
+    if (msgEl && spin && busy) { if (msgEl.textContent !== msg) msgEl.textContent = msg; return; }
+    box.innerHTML = (busy ? '<span class="ocr-spin" aria-hidden="true"></span>' : '') +
+      '<p class="ocr-msg">' + esc(msg) + '</p>';
+  }
+  function showOcrName(name, note, thumb){
+    var box = $('#ocrBox'); if (!box) return;
+    box.hidden = false;
+    box.innerHTML =
+      (thumb ? '<img class="ocr-thumb" alt="잘라낸 상대 구단주명" src="' + esc(thumb) + '">' : '') +
+      '<div class="ocr-body">' +
+        '<span class="ocr-k">인식한 상대 구단주명</span>' +
+        '<strong class="ocr-name">' + esc(name) + '</strong>' +
+        '<p class="ocr-note">' + esc(note) + '</p>' +
+      '</div>' +
+      '<button type="button" class="ocr-x" id="ocrClose" aria-label="인식 결과 닫기">✕</button>';
+    var close = $('#ocrClose');
+    if (close) close.addEventListener('click', hideOcrBox);
+  }
+  function hideOcrBox(){
+    var box = $('#ocrBox');
+    if (box) { box.hidden = true; box.innerHTML = ''; }
+  }
+  function ocrLogger(m){
+    if (!m || !m.status) return;
+    var box = $('#ocrBox'); if (!box || box.hidden) return;
+    if (m.status === 'recognizing text') setOcrStatus('상대 구단주명 읽는 중…', { busy: true });
+    else if (m.status.indexOf('loading language') === 0) setOcrStatus('글자 인식 모델 불러오는 중… (처음 한 번만)', { busy: true });
+    else if (m.status.indexOf('loading tesseract core') === 0 || m.status.indexOf('initializing') === 0) setOcrStatus('OCR 엔진 불러오는 중…', { busy: true });
+  }
+
+  function handleCaptureFile(file){
+    if (!file) return;
+    if (file.type && file.type.indexOf('image/') !== 0) {
+      setOcrStatus('이미지 파일만 넣을 수 있어요. 스크린샷 이미지를 선택해 주세요.');
+      return;
+    }
+    var seq = ++ocrSeq;
+    setOcrStatus('캡처 이미지 준비 중…', { busy: true });
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      if (seq !== ocrSeq) return;
+      runOcrOnImage(img, seq);
+    };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      if (seq !== ocrSeq) return;
+      setOcrStatus('이미지를 열지 못했어요. 다른 스크린샷 파일로 다시 시도해 주세요.');
+    };
+    img.src = url;
+  }
+
+  async function runOcrOnImage(img, seq){
+    var prep = null;
+    try { prep = prepareCaptureCanvas(img); } catch(e){ prep = null; }
+    if (seq !== ocrSeq) return;
+    if (!prep) {
+      setOcrStatus('캡처에서 상대 구단주명을 찾지 못했어요. 공식경기 대기 화면 전체 스크린샷인지 확인해 주세요.');
+      return;
+    }
+    var T;
+    try {
+      T = await loadTesseractScript();
+    } catch(e) {
+      if (seq !== ocrSeq) return;
+      setOcrStatus('OCR 엔진을 불러오지 못했어요. 인터넷 연결을 확인하거나, 상대 구단주명을 직접 입력해 주세요.');
+      return;
+    }
+    if (seq !== ocrSeq) return;
+    try {
+      if (!ocrWorkerK) {
+        ocrWorkerK = await T.createWorker('kor+eng', 1, { logger: ocrLogger });
+        await ocrWorkerK.setParameters({ tessedit_pageseg_mode: '7', preserve_interword_spaces: '1' });
+      }
+      if (seq !== ocrSeq) return;
+      setOcrStatus('상대 구단주명 읽는 중…', { busy: true });
+      var korRes = await ocrWorkerK.recognize(prep.canvas);
+      if (seq !== ocrSeq) return;
+      var korData = korRes.data || {};
+      var rawKor = String(korData.text || '');
+      if (!rawKor.trim()) {
+        setOcrStatus('캡처에서 상대 구단주명을 읽지 못했어요. 위 입력 칸에 직접 입력해 주세요.');
+        return;
+      }
+      var engData = null;
+      if (/[^\s\uAC00-\uD7A3\u3131-\u318E]/.test(rawKor)) {
+        try {
+          if (!ocrWorkerE) {
+            ocrWorkerE = await T.createWorker('eng', 1, {});
+            await ocrWorkerE.setParameters({ tessedit_pageseg_mode: '7', preserve_interword_spaces: '1' });
+          }
+          if (seq !== ocrSeq) return;
+          var engRes = await ocrWorkerE.recognize(prep.canvas);
+          engData = engRes.data || null;
+        } catch(e){ engData = null; }
+      }
+      if (seq !== ocrSeq) return;
+      var fused = fuseOcr(korData, engData);
+      var name = normalizeOcrNick(fused.text);
+      if (!name) {
+        setOcrStatus('캡처에서 상대 구단주명을 읽지 못했어요. 위 입력 칸에 직접 입력해 주세요.');
+        return;
+      }
+      var input = $('#nickInput');
+      if (input) input.value = name;
+      var hasKey = !!getApiKey();
+      var sure = fused.conf >= OCR_MIN_CONF;
+      var note, autoSearch = false;
+      if (!sure) {
+        note = '글자를 확실히 읽지 못했어요. 위 입력 칸에서 확인하고 고친 뒤 분석을 눌러 주세요.';
+      } else if (hasKey) {
+        note = '입력 칸에 채우고 바로 분석을 시작했어요. 틀린 글자가 있으면 고쳐서 다시 분석하세요.';
+        autoSearch = true;
+      } else {
+        note = '입력 칸에 채웠어요. API 키를 넣으면 바로 분석할 수 있어요.';
+      }
+      showOcrName(name, note, prep.thumb);
+      if (autoSearch && !state.loading) runSearch(name, state.matchtype);
+    } catch(e) {
+      if (seq !== ocrSeq) return;
+      setOcrStatus('글자를 읽는 중에 문제가 생겼어요. 다시 시도하거나 상대 구단주명을 직접 입력해 주세요.');
+    }
+  }
+
   /* ---------- events ---------- */
   $('#keyBtn').addEventListener('click', function(){ openKeyPanel(); });
   $('#keyForm').addEventListener('submit', function(ev){
@@ -1688,6 +2067,47 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px;}
     runSearch(nick, state.matchtype);
   });
 
+  $('#capBtn').addEventListener('click', function(){
+    var panel = $('#capPanel'), btn = $('#capBtn');
+    if (!panel) return;
+    var next = panel.hidden;
+    panel.hidden = !next;
+    btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  });
+  $('#capFileBtn').addEventListener('click', function(){ var f = $('#capFile'); if (f) f.click(); });
+  $('#capFile').addEventListener('change', function(ev){
+    var f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (f) handleCaptureFile(f);
+  });
+  /* Ctrl+V with a screenshot (PrtScn / Win+Shift+S) anywhere on the page reads the opponent name.
+     Text pastes, like a nickname into a field, are left alone. */
+  document.addEventListener('paste', function(ev){
+    var cd = ev.clipboardData || window.clipboardData;
+    if (!cd) return;
+    var text = '';
+    try { text = cd.getData ? (cd.getData('text/plain') || '') : ''; } catch(e){}
+    if (text && text.trim()) return;
+    var imgFile = null, i;
+    if (cd.items && cd.items.length) {
+      for (i = 0; i < cd.items.length; i++) {
+        var it = cd.items[i];
+        if (it && it.kind === 'file' && it.type && it.type.indexOf('image/') === 0) {
+          try { imgFile = it.getAsFile(); } catch(e){ imgFile = null; }
+          if (imgFile) break;
+        }
+      }
+    }
+    if (!imgFile && cd.files && cd.files.length) {
+      for (i = 0; i < cd.files.length; i++) {
+        if (cd.files[i] && cd.files[i].type && cd.files[i].type.indexOf('image/') === 0) { imgFile = cd.files[i]; break; }
+      }
+    }
+    if (!imgFile) return;
+    ev.preventDefault();
+    handleCaptureFile(imgFile);
+  }, true);
+
   /* ---------- boot ---------- */
   renderHistory();
   setMatchtype(50, false);
@@ -1706,7 +2126,9 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px;}
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('./sw.js').catch(function(){});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then(function(reg){ try { reg.update(); } catch(e){} })
+      .catch(function(){});
   });
 }
 </script>
