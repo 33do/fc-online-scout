@@ -1,0 +1,1714 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FC 온라인 상대 분석기</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --ground:#F4F5F7; --card:#FFFFFF; --fill:#ECEFF3; --fill-2:#E1E6ED;
+  --text:#121417; --quiet:#555C67; --faint:#6B7280;
+  --key:#121417; --on-key:#FFFFFF;
+  --win-bg:#0E7A46; --win-fg:#FFFFFF;
+  --loss-bg:#B3261E; --loss-fg:#FFFFFF;
+  --draw-bg:#7A5C00; --draw-fg:#FFFFFF;
+  --gold-bg:#F7E9B8; --gold-fg:#5C4300;
+  --warn-bg:#FBF0CF; --warn-fg:#5E4700;
+  --radius:20px; --radius-s:12px;
+  --mono:"Barlow Condensed","Pretendard",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#0E1014; --card:#191C22; --fill:#232830; --fill-2:#2C323C;
+    --text:#F3F5F8; --quiet:#B0B7C3; --faint:#8B93A0;
+    --key:#F3F5F8; --on-key:#121417;
+    --win-bg:#1E5C3F; --win-fg:#C6F3DA;
+    --loss-bg:#6A2721; --loss-fg:#FFC7C0;
+    --draw-bg:#5B4808; --draw-fg:#F7DC8A;
+    --gold-bg:#3A2E0A; --gold-fg:#F5CE63;
+    --warn-bg:#32280A; --warn-fg:#F2D98A;
+  }
+}
+*{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  margin:0;
+  min-height:100dvh;
+  background:var(--ground);
+  color:var(--text);
+  font-family:Pretendard,system-ui,-apple-system,sans-serif;
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  -webkit-tap-highlight-color:transparent;
+}
+button,input{font-family:inherit;}
+button{cursor:pointer;}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+.wrap{
+  max-width:1120px;margin:0 auto;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+}
+.glyph{display:inline-block;flex:0 0 auto;vertical-align:middle;}
+
+/* ---------- top bar ---------- */
+.hero{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;}
+.brand h1{margin:0;font-size:clamp(21px,4.6vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.2;}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;}
+.brand-text{min-width:0;}
+.brand p{margin:3px 0 0;font-size:13px;color:var(--quiet);}
+.key-btn{
+  flex:0 0 auto;min-height:40px;padding:0 14px;border:0;border-radius:999px;
+  background:var(--fill);color:var(--text);font-size:13px;font-weight:700;white-space:nowrap;
+  transition:transform .12s ease-out;
+}
+.key-btn:active{transform:scale(.97);}
+.key-panel{margin-bottom:14px;}
+.key-panel[hidden]{display:none;}
+.key-panel h2{margin:0;font-size:16px;font-weight:800;letter-spacing:-.01em;}
+.key-panel p{margin:6px 0 0;font-size:13.5px;color:var(--quiet);line-height:1.5;}
+.key-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center;}
+.key-field{flex:1 1 240px;height:48px;}
+.key-field input{font-weight:600;}
+.key-form .go{height:48px;padding:0 18px;font-size:15px;}
+.key-form .chip-clear{min-height:48px;}
+.key-status{margin-top:8px !important;font-size:12.5px !important;}
+.search{display:flex;gap:8px;min-width:0;}
+.field{
+  flex:1;min-width:0;display:flex;align-items:center;gap:8px;
+  background:var(--card);border-radius:14px;padding:0 14px;height:52px;color:var(--quiet);
+}
+.field:focus-within{outline:2px solid var(--text);outline-offset:1px;}
+.field input{
+  flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--text);
+  font-size:16px;font-weight:600;outline:none;appearance:none;-webkit-appearance:none;
+}
+.field input::placeholder{color:var(--quiet);font-weight:500;opacity:1;}
+.field input::-webkit-search-cancel-button,.field input::-webkit-search-decoration{display:none;}
+.go{
+  height:52px;padding:0 22px;border:0;border-radius:14px;flex:0 0 auto;
+  background:var(--key);color:var(--on-key);font-size:16px;font-weight:800;
+  transition:transform .12s ease-out,opacity .15s ease-out;
+}
+.go:active{transform:scale(.97);}
+.go:disabled{opacity:.55;cursor:default;transform:none;}
+.pills{display:flex;gap:8px;flex-wrap:wrap;}
+.pill{
+  height:44px;padding:0 14px;border:0;border-radius:999px;
+  background:var(--card);color:var(--quiet);font-size:14px;font-weight:700;
+  display:inline-flex;align-items:center;gap:6px;
+  transition:transform .12s ease-out,background-color .15s ease-out,color .15s ease-out;
+}
+.pill .pn{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.02em;opacity:.75;}
+.pill.is-on{background:var(--key);color:var(--on-key);}
+.pill.is-on .pn{opacity:.85;}
+.pill:active{transform:scale(.97);}
+.history{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;}
+.history[hidden]{display:none;}
+.hist-label{font-size:12.5px;color:var(--quiet);font-weight:600;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;min-width:0;}
+.chip{
+  min-height:44px;padding:0 12px;border:0;border-radius:999px;
+  background:var(--card);color:var(--text);font-size:13.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  transition:transform .12s ease-out;
+}
+.chip .chip-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;}
+.chip .chip-mt{font-size:11.5px;color:var(--quiet);font-weight:600;white-space:nowrap;}
+.chip:active{transform:scale(.97);}
+.chip-clear{
+  min-height:44px;padding:0 8px;border:0;background:transparent;color:var(--quiet);
+  font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:2px;
+}
+button:focus-visible{outline:2px solid var(--text);outline-offset:2px;}
+
+/* ---------- main ---------- */
+.main{display:block;}
+.report{display:flex;flex-direction:column;gap:14px;}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.card{background:var(--card);border-radius:var(--radius);padding:16px 18px;min-width:0;}
+.sec-title{font-size:15px;font-weight:800;margin:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;letter-spacing:-.01em;}
+.sec-sub{font-size:12.5px;font-weight:500;color:var(--quiet);}
+
+/* profile */
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0;}
+.nick{margin:0;font-size:clamp(22px,5vw,28px);font-weight:800;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere;}
+.lvl{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--quiet);letter-spacing:.02em;white-space:nowrap;}
+.ctrl-badge{
+  flex:0 0 auto;border-radius:999px;padding:8px 12px;min-height:34px;
+  background:var(--fill);color:var(--text);font-size:13px;font-weight:700;white-space:nowrap;
+  display:inline-flex;align-items:center;
+}
+.prow2{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:14px;align-items:flex-end;}
+.tier{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.tier .k,.ctrl-line .k{font-size:12px;color:var(--quiet);font-weight:600;}
+.tier-name{font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.25;}
+.tier-name.none{color:var(--quiet);font-weight:700;font-size:17px;}
+.tier .d{font-size:12px;color:var(--quiet);}
+.ctrl-line{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.ctrl-line .v{font-size:14px;font-weight:600;}
+
+/* tactics */
+.tags{display:flex;flex-wrap:wrap;gap:8px;}
+.tag{background:var(--fill);border-radius:999px;padding:8px 12px;font-size:13.5px;font-weight:700;color:var(--text);}
+.advice{margin-top:14px;background:var(--fill);border-radius:var(--radius-s);padding:12px 14px;}
+.advice-k{display:block;font-size:12px;color:var(--quiet);font-weight:700;margin-bottom:3px;}
+.advice p{margin:0;font-size:15px;font-weight:600;line-height:1.5;}
+
+/* metrics */
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;}
+.tile{background:var(--fill);border-radius:var(--radius-s);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.tile.wide{grid-column:1 / -1;}
+.lab{font-size:12.5px;color:var(--quiet);font-weight:600;}
+.big{font-family:var(--mono);font-weight:700;font-size:clamp(26px,7vw,34px);line-height:1.05;letter-spacing:.01em;display:flex;align-items:baseline;flex-wrap:wrap;}
+.big .unit{font-size:.55em;color:var(--quiet);font-weight:600;margin-left:2px;}
+.big .unit.pre{margin:0 2px;}
+.big .none,.ndash{color:var(--quiet);}
+.rec{font-size:13.5px;font-weight:700;color:var(--quiet);white-space:nowrap;margin-left:10px;}
+.tile.wide .big{justify-content:flex-start;}
+.tiny{font-size:12px;color:var(--quiet);}
+.strip{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--quiet);}
+.strip b{color:var(--text);font-family:var(--mono);font-weight:700;font-size:17px;letter-spacing:.02em;}
+
+/* players */
+.plist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.plist .prow{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--fill);border-radius:var(--radius-s);padding:10px 12px;min-height:56px;}
+.prank{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--quiet);line-height:1;text-align:center;}
+.pname{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;}
+.pname strong{font-size:15.5px;font-weight:700;overflow-wrap:anywhere;}
+.pos{font-size:12px;font-weight:700;color:var(--quiet);}
+.grade{font-family:var(--mono);font-size:15px;font-weight:700;background:var(--gold-bg);color:var(--gold-fg);border-radius:6px;padding:1px 6px;letter-spacing:.02em;line-height:1.3;}
+.pstats{font-size:12.5px;color:var(--quiet);display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;}
+.prating{text-align:right;display:flex;flex-direction:column;align-items:flex-end;}
+.prating .rv{font-family:var(--mono);font-size:24px;font-weight:700;line-height:1;}
+.prating small{font-size:11px;color:var(--quiet);}
+
+/* matches */
+.mlist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;}
+.mrow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:center;padding:11px 0;min-height:48px;}
+.res{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;border-radius:8px;font-size:13px;font-weight:800;line-height:1;}
+.res.win{background:var(--win-bg);color:var(--win-fg);}
+.res.loss{background:var(--loss-bg);color:var(--loss-fg);}
+.res.draw{background:var(--draw-bg);color:var(--draw-fg);}
+.score{font-family:var(--mono);font-size:23px;font-weight:700;min-width:46px;letter-spacing:.03em;line-height:1;}
+.opp{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.mdate{font-family:var(--mono);font-size:14.5px;color:var(--quiet);white-space:nowrap;letter-spacing:.02em;}
+.mmeta{grid-column:2 / -1;font-size:12.5px;color:var(--quiet);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;}
+.endtag{background:var(--warn-bg);color:var(--warn-fg);border-radius:6px;padding:1px 6px;font-weight:700;font-size:11.5px;}
+
+/* notice / welcome / skeleton */
+.notice{display:flex;gap:12px;align-items:flex-start;}
+.notice .nicon{color:var(--quiet);margin-top:1px;}
+.notice .nicon:empty{display:none;}
+.notice strong{display:block;font-size:16px;font-weight:800;line-height:1.35;}
+.notice p{margin:4px 0 0;font-size:14px;color:var(--quiet);line-height:1.5;}
+.welcome h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.35;text-wrap:balance;}
+.welcome .lead{margin:8px 0 0;font-size:14px;color:var(--quiet);line-height:1.55;}
+.w-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:9px;}
+.w-list li{display:flex;gap:9px;font-size:14px;line-height:1.45;color:var(--text);}
+.w-list li::before{content:"";flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--quiet);margin-top:8px;}
+.w-actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;}
+.example-btn{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font-size:14px;font-weight:700;transition:transform .12s ease-out;}
+.example-btn:active{transform:scale(.97);}
+.w-foot{margin:14px 0 0;font-size:12px;color:var(--quiet);line-height:1.5;}
+.sk{background:var(--card);border-radius:var(--radius);padding:16px 18px;display:flex;flex-direction:column;gap:10px;}
+.sk i{display:block;height:14px;border-radius:7px;background:var(--fill);animation:skp 1.3s ease-in-out infinite;}
+.sk i.skv{height:44px;border-radius:var(--radius-s);}
+.sk .w30{width:30%;}.sk .w45{width:45%;}.sk .w60{width:60%;}.sk .w80{width:80%;}
+@keyframes skp{0%,100%{opacity:.5;}50%{opacity:1;}}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important;}
+}
+
+/* wide layout */
+@media (min-width:900px){
+  .hero{
+    display:grid;grid-template-columns:auto minmax(280px,1fr) auto;
+    align-items:center;column-gap:16px;row-gap:12px;
+  }
+  .brand{grid-column:1;}
+  .brand p{display:none;}
+  .search{grid-column:2;}
+  .pills{grid-column:3;justify-content:flex-end;}
+  .history{grid-column:1 / -1;}
+  .report{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start;}
+  .big{font-size:34px;}
+}
+@media (max-width:359px){
+  .wrap{padding-left:12px;padding-right:12px;}
+  .card{padding:14px;}
+  .go{padding:0 16px;}
+}
+</style>
+<meta name="theme-color" content="#0E7A46" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1A14" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FC분석기">
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="brand">
+      <div class="brand-text">
+        <h1>FC 온라인 상대 분석기</h1>
+        <p>닉네임 하나로 최근 경기 최대 10판을 분석해요</p>
+      </div>
+      <button type="button" id="keyBtn" class="key-btn" aria-expanded="false" aria-controls="keyPanel">API 키 입력</button>
+    </div>
+    <form id="searchForm" class="search" role="search" autocomplete="off">
+      <label class="sr-only" for="nickInput">구단주 닉네임</label>
+      <div class="field">
+        <svg class="glyph" aria-hidden="true" width="20" height="20"><use href="#glyph-search"></use></svg>
+        <input id="nickInput" name="nickname" type="search" placeholder="구단주 닉네임" maxlength="30"
+               autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" inputmode="search">
+      </div>
+      <button type="submit" id="goBtn" class="go">분석</button>
+    </form>
+    <div class="pills" id="matchPills" role="group" aria-label="경기 유형 선택">
+      <button type="button" class="pill is-on" data-mt="50" aria-pressed="true">공식경기 <span class="pn">50</span></button>
+      <button type="button" class="pill" data-mt="52" aria-pressed="false">감독모드 <span class="pn">52</span></button>
+      <button type="button" class="pill" data-mt="40" aria-pressed="false">친선 <span class="pn">40</span></button>
+    </div>
+    <div class="history" id="historyWrap" hidden>
+      <span class="hist-label">최근 검색</span>
+      <div class="chips" id="historyChips"></div>
+      <button type="button" class="chip-clear" id="clearHistory">기록 지우기</button>
+    </div>
+  </header>
+  <section class="card key-panel" id="keyPanel" hidden aria-label="NEXON API 키 설정">
+    <h2>NEXON API 키 입력</h2>
+    <p>처음 한 번만 넣으면 돼요. 키는 이 브라우저에만 저장되고, NEXON Open API(open.api.nexon.com) 호출에만 쓰여요.</p>
+    <form id="keyForm" class="key-form" autocomplete="off">
+      <label class="sr-only" for="keyInput">NEXON API 키</label>
+      <div class="field key-field">
+        <input id="keyInput" type="password" placeholder="NEXON FC Online API 키" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </div>
+      <button type="submit" id="keySave" class="go">저장</button>
+      <button type="button" class="chip-clear" id="keyClear" hidden>저장된 키 지우기</button>
+    </form>
+    <p class="key-status" id="keyStatus"></p>
+  </section>
+  <main id="main" class="main" aria-live="polite"></main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var MT_LABELS = {50:'공식경기', 52:'감독모드', 40:'친선'};
+  var HIST_KEY = 'scout:history';
+  var KEY_STORAGE = 'scout:apiKey';
+  var MAX_HIST = 10;
+
+  var NEXON_API = 'https://open.api.nexon.com/fconline/v1';
+  var NEXON_STATIC = 'https://open.api.nexon.com/static/fconline/meta';
+
+  var META_TTL = 7 * 86400;       // static meta json files
+  var OUID_TTL = 1800;            // nickname -> ouid
+  var USER_TTL = 600;             // user/basic, user/maxdivision
+  var MATCHLIST_TTL = 120;        // user/match (list of match ids)
+  var MATCH_TTL = 30 * 86400;     // match-detail (immutable once settled)
+
+  var PACING = 0.26;              // seconds between outbound NEXON call starts
+  var REQ_TIMEOUT = 4.0;          // per-request timeout
+  var OVERALL_BUDGET = 8.0;       // overall analysis budget
+  var MAX_LIMIT = 10;
+  var RESPONSE_BUDGET = 170000;   // bytes, same cap as the server build
+
+  var MATCHTYPE_LABELS = {40: '클래식 1on1', 50: '공식경기', 52: '감독모드'};
+  var CTRL_LABEL = {keyboard: '키보드', pad: '패드', etc: '기타'};
+  var END_TYPE_LABEL = {0: '정상 종료', 1: '몰수승', 2: '몰수패'};
+
+  var state = { nickname:'', matchtype:50, loading:false, error:null, data:null };
+  var searchSeq = 0;
+
+  function $(sel, root){ return (root || document).querySelector(sel); }
+  function $all(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function isNum(v){ return typeof v === 'number' && isFinite(v); }
+  function isDict(v){ return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function f1(v){ return isNum(v) ? v.toFixed(1) : '–'; }
+  function f2(v){ return isNum(v) ? v.toFixed(2) : '–'; }
+  function mtName(mt){ return MT_LABELS[mt] || (mt ? '경기' : ''); }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function nowSec(){ return Date.now() / 1000; }
+  function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+  /* ---------- API key (localStorage, sent only to NEXON) ---------- */
+  function getApiKey(){
+    try { return (localStorage.getItem(KEY_STORAGE) || '').trim(); } catch(e){ return ''; }
+  }
+  function saveApiKey(k){
+    try { localStorage.setItem(KEY_STORAGE, k); return true; } catch(e){ return false; }
+  }
+  function removeApiKey(){
+    try { localStorage.removeItem(KEY_STORAGE); } catch(e){}
+  }
+  function refreshKeyUI(){
+    var has = !!getApiKey();
+    var btn = $('#keyBtn'), status = $('#keyStatus'), clearBtn = $('#keyClear');
+    if (btn) btn.textContent = has ? 'API 키 변경' : 'API 키 입력';
+    if (status) status.textContent = has
+      ? 'API 키가 이 브라우저에 저장되어 있어요. 새 키를 넣고 저장하면 바뀌어요.'
+      : '아직 API 키가 없어요. 한 번만 입력하면 다음부터는 그대로 써요.';
+    if (clearBtn) clearBtn.hidden = !has;
+  }
+  function openKeyPanel(show){
+    var panel = $('#keyPanel');
+    var btn = $('#keyBtn');
+    if (!panel) return;
+    var next = (typeof show === 'boolean') ? show : panel.hidden;
+    panel.hidden = !next;
+    if (btn) btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+    if (next) {
+      var input = $('#keyInput');
+      if (input) { try { input.focus(); } catch(e){} }
+    }
+  }
+
+  /* ---------- icons: drop ones the app did not provide ---------- */
+  $all('svg.glyph').forEach(function(sv){
+    var use = sv.querySelector('use');
+    var href = use && (use.getAttribute('href') || use.getAttribute('xlink:href'));
+    if (!href || !document.querySelector(href)) sv.remove();
+  });
+
+  /* ---------- history (localStorage: scout:history) ---------- */
+  function loadHistory(){
+    try {
+      var raw = localStorage.getItem(HIST_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.map(function(x){
+        if (typeof x === 'string') return {n:x, m:50};
+        if (x && typeof x.n === 'string') return {n:x.n, m:(+x.m || 50)};
+        return null;
+      }).filter(Boolean);
+    } catch(e){ return []; }
+  }
+  function saveHistoryEntry(nick, mt){
+    try {
+      var h = loadHistory().filter(function(x){ return x.n !== nick; });
+      h.unshift({n:nick, m:mt});
+      h = h.slice(0, MAX_HIST);
+      localStorage.setItem(HIST_KEY, JSON.stringify(h));
+    } catch(e){}
+    renderHistory();
+  }
+  function renderHistory(){
+    var wrap = $('#historyWrap'), box = $('#historyChips');
+    var h = loadHistory();
+    if (!h.length){ wrap.hidden = true; box.innerHTML = ''; return; }
+    wrap.hidden = false;
+    box.innerHTML = h.map(function(x, i){
+      return '<button type="button" class="chip" data-i="' + i + '">' +
+        '<span class="chip-n">' + esc(x.n) + '</span>' +
+        '<span class="chip-mt">' + esc(mtName(x.m)) + '</span></button>';
+    }).join('');
+  }
+
+  /* =========================================================================
+     NEXON Open API client (ported from app.py)
+     ========================================================================= */
+  var C_PREFIX = 'scout:c:';
+
+  function cacheGet(key, ttl){
+    try {
+      var raw = localStorage.getItem(C_PREFIX + key);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || typeof obj.ts !== 'number') return null;
+      if (ttl != null && (nowSec() - obj.ts) > ttl) return null;
+      return obj.v;
+    } catch(e){ return null; }
+  }
+
+  function cacheSet(key, value){
+    var payload;
+    try { payload = JSON.stringify({v: value, ts: nowSec()}); } catch(e){ return; }
+    try {
+      localStorage.setItem(C_PREFIX + key, payload);
+    } catch(e) {
+      // Quota full: drop cached match details (the biggest entries) and retry once.
+      try {
+        var drop = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(C_PREFIX + 'match:') === 0) drop.push(k);
+        }
+        for (var j = 0; j < drop.length; j++) localStorage.removeItem(drop[j]);
+        localStorage.setItem(C_PREFIX + key, payload);
+      } catch(e2){}
+    }
+  }
+
+  /* ---------- static meta cache ---------- */
+  async function fetchStaticJson(url, timeoutMs){
+    if (typeof fetch !== 'function') return null;
+    var ctrl = null;
+    try { ctrl = new AbortController(); } catch(e){ ctrl = null; }
+    var timer = null;
+    var opts = {headers: {'Accept': 'application/json'}};
+    if (ctrl) {
+      opts.signal = ctrl.signal;
+      timer = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, timeoutMs);
+    }
+    try {
+      var res = await fetch(url, opts);
+      if (timer) clearTimeout(timer);
+      if (!res || !res.ok) return null;
+      return await res.json();
+    } catch(e){
+      if (timer) clearTimeout(timer);
+      return null;
+    }
+  }
+
+  function metaRead(name){
+    try {
+      var raw = localStorage.getItem('scout:meta:' + name);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || typeof o.ts !== 'number') return null;
+      return o;
+    } catch(e){ return null; }
+  }
+
+  async function loadSmallMeta(name){
+    var cached = metaRead(name);
+    if (cached && cached.v != null && (nowSec() - cached.ts) < META_TTL) return cached.v;
+    var data = await fetchStaticJson(NEXON_STATIC + '/' + name + '.json', 8000);
+    if (data != null) {
+      try { localStorage.setItem('scout:meta:' + name, JSON.stringify({ts: nowSec(), v: data})); } catch(e){}
+      return data;
+    }
+    return cached ? cached.v : null;
+  }
+
+  /* Full spid.json is ~7 MB, too big for localStorage: keep it in IndexedDB for
+     7 days and keep a small id->name subset in localStorage for instant reuse. */
+  var idbConn = null;
+  function idbOpen(){
+    if (idbConn) return Promise.resolve(idbConn);
+    if (typeof indexedDB === 'undefined') return Promise.reject(new Error('no-idb'));
+    return new Promise(function(resolve, reject){
+      var req;
+      try { req = indexedDB.open('fc-online-scout-pc', 1); } catch(e){ reject(e); return; }
+      req.onupgradeneeded = function(){ try { req.result.createObjectStore('meta'); } catch(e){} };
+      req.onsuccess = function(){ idbConn = req.result; resolve(idbConn); };
+      req.onerror = function(){ reject(req.error || new Error('idb')); };
+      req.onblocked = function(){ reject(new Error('blocked')); };
+    });
+  }
+  function idbGet(key){
+    return new Promise(function(resolve){
+      var settled = false;
+      function done(v){ if (!settled){ settled = true; resolve(v); } }
+      setTimeout(function(){ done(null); }, 1500);
+      idbOpen().then(function(db){
+        try {
+          var tx = db.transaction('meta', 'readonly');
+          var req = tx.objectStore('meta').get(key);
+          req.onsuccess = function(){ done(req.result || null); };
+          req.onerror = function(){ done(null); };
+        } catch(e){ done(null); }
+      }).catch(function(){ done(null); });
+    });
+  }
+  function idbSet(key, val){
+    return new Promise(function(resolve){
+      var settled = false;
+      function done(v){ if (!settled){ settled = true; resolve(v); } }
+      setTimeout(function(){ done(false); }, 2500);
+      idbOpen().then(function(db){
+        try {
+          var tx = db.transaction('meta', 'readwrite');
+          var req = tx.objectStore('meta').put(val, key);
+          req.onsuccess = function(){ done(true); };
+          req.onerror = function(){ done(false); };
+        } catch(e){ done(false); }
+      }).catch(function(){ done(false); });
+    });
+  }
+
+  var spidFullMem = null;
+  var spidFullPromise = null;
+  async function getSpidFull(){
+    if (spidFullMem) return spidFullMem;
+    if (spidFullPromise) return spidFullPromise;
+    spidFullPromise = (async function(){
+      var cached = await idbGet('meta:spid');
+      if (cached && cached.v && (nowSec() - cached.ts) < META_TTL) {
+        spidFullMem = cached.v;
+        return spidFullMem;
+      }
+      var data = await fetchStaticJson(NEXON_STATIC + '/spid.json', 20000);
+      if (Array.isArray(data) && data.length) {
+        spidFullMem = data;
+        idbSet('meta:spid', {ts: nowSec(), v: data});
+        return data;
+      }
+      if (cached && cached.v) { spidFullMem = cached.v; return spidFullMem; }
+      return null;
+    })();
+    try {
+      var out = await spidFullPromise;
+      return out;
+    } finally {
+      if (!spidFullMem) spidFullPromise = null;
+    }
+  }
+
+  async function spidNames(spids){
+    var list = [];
+    var seen = {};
+    for (var i = 0; i < spids.length; i++) {
+      var sid = optInt(spids[i]);
+      if (!sid) continue;
+      if (!seen[sid]) { seen[sid] = true; list.push(sid); }
+    }
+    list.sort(function(a, b){ return a - b; });
+    if (!list.length) return {};
+    var subset = {};
+    try {
+      var raw = localStorage.getItem('scout:spidSubset');
+      var parsed = raw ? JSON.parse(raw) : {};
+      subset = isDict(parsed) ? parsed : {};
+    } catch(e){ subset = {}; }
+    var missing = list.filter(function(s){ return !Object.prototype.hasOwnProperty.call(subset, String(s)); });
+    if (missing.length) {
+      var full = await getSpidFull();
+      if (Array.isArray(full)) {
+        var lookup = {};
+        for (var j = 0; j < full.length; j++) {
+          var item = full[j];
+          if (isDict(item) && item.id != null) lookup[String(item.id)] = item.name || '';
+        }
+        for (var m = 0; m < missing.length; m++) {
+          subset[String(missing[m])] = lookup[String(missing[m])] || '';
+        }
+        try { localStorage.setItem('scout:spidSubset', JSON.stringify(subset)); } catch(e){}
+      }
+    }
+    var out = {};
+    for (var n = 0; n < list.length; n++) out[list[n]] = subset[String(list[n])] || '';
+    return out;
+  }
+
+  /* ---------- HTTP pacing (0.26s between call starts, 429 retry) ---------- */
+  var lastCallMs = 0;
+  var paceChain = Promise.resolve();
+  function paceAcquire(){
+    var p = paceChain.then(async function(){
+      var wait = lastCallMs + PACING * 1000 - Date.now();
+      if (wait > 0) await sleep(wait);
+      lastCallMs = Date.now();
+    });
+    paceChain = p.then(function(){}, function(){});
+    return p;
+  }
+
+  async function pacedGet(url, params, headers, deadline, retries){
+    if (retries == null) retries = 1;
+    var lastResp = null;
+    var fullUrl = url;
+    if (params) {
+      var qs = [];
+      for (var k in params) {
+        if (Object.prototype.hasOwnProperty.call(params, k)) {
+          qs.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+        }
+      }
+      if (qs.length) fullUrl += '?' + qs.join('&');
+    }
+    for (var attempt = 0; attempt <= retries; attempt++) {
+      await paceAcquire();
+      var remaining = deadline - nowSec();
+      if (remaining <= 0.35) return {resp: lastResp, err: 'deadline'};
+      var ctrl = null;
+      try { ctrl = new AbortController(); } catch(e){ ctrl = null; }
+      var timer = null;
+      var opts = {method: 'GET', headers: headers};
+      if (ctrl) {
+        opts.signal = ctrl.signal;
+        timer = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, Math.max(100, Math.min(REQ_TIMEOUT, remaining) * 1000));
+      }
+      try {
+        var resp = await fetch(fullUrl, opts);
+        if (timer) clearTimeout(timer);
+        lastResp = resp;
+        if (resp.status === 429 && attempt < retries && nowSec() < deadline - 1.0) {
+          await sleep(700);
+          continue;
+        }
+        return {resp: resp, err: null};
+      } catch(e) {
+        if (timer) clearTimeout(timer);
+        if (attempt < retries && nowSec() < deadline - 0.8) {
+          await sleep(300);
+          continue;
+        }
+        return {resp: lastResp, err: 'network'};
+      }
+    }
+    return {resp: lastResp, err: null};
+  }
+
+  /* ---------- small helpers ---------- */
+  function optInt(v){
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    if (typeof v === 'string' && v.trim() === '') return null;
+    var n = Number(v);
+    if (!isFinite(n)) return null;
+    try { return Math.trunc(n); } catch(e){ return n < 0 ? Math.ceil(n) : Math.floor(n); }
+  }
+  function intOr(v, def){
+    var x = optInt(v);
+    return x === null ? def : x;
+  }
+  function optFloat(v){
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    if (typeof v === 'string' && v.trim() === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+  function avg(vals){
+    var out = [];
+    for (var i = 0; i < vals.length; i++) if (vals[i] !== null && vals[i] !== undefined) out.push(vals[i]);
+    if (!out.length) return null;
+    var s = 0;
+    for (var j = 0; j < out.length; j++) s += out[j];
+    return s / out.length;
+  }
+  function pyRound(x, nd){
+    if (x === null || x === undefined || !isFinite(x)) return null;
+    nd = nd || 0;
+    var f = Math.pow(10, nd);
+    var scaled = x * f;
+    var fl = Math.floor(scaled);
+    var diff = scaled - fl;
+    var n;
+    if (Math.abs(diff - 0.5) < 1e-9) n = (fl % 2 === 0) ? fl : fl + 1;
+    else n = Math.round(scaled);
+    return n / f;
+  }
+  function roundOrNull(v, nd){
+    if (v === null || v === undefined) return null;
+    return pyRound(Number(v), nd);
+  }
+  function ratio(num, den, nd){
+    if (nd == null) nd = 1;
+    if (num === null || num === undefined || !den) return null;
+    try { return pyRound(num / den * 100.0, nd); } catch(e){ return null; }
+  }
+  function normCtrl(c){
+    c = String(c == null ? '' : c).trim().toLowerCase();
+    if (c === 'gamepad' || c === 'pad' || c === 'controller') return 'pad';
+    if (c === 'keyboard') return 'keyboard';
+    return 'etc';
+  }
+  function kstInfo(dtStr){
+    if (!dtStr) return null;
+    var m = String(dtStr).slice(0, 19).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/);
+    if (!m) return null;
+    var ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    if (!isFinite(ms)) return null;
+    var d = new Date(ms + 9 * 3600 * 1000);
+    var Y = d.getUTCFullYear(), M = d.getUTCMonth() + 1, D = d.getUTCDate();
+    var h = d.getUTCHours(), mi = d.getUTCMinutes(), s = d.getUTCSeconds();
+    return {
+      date: pad2(M) + '.' + pad2(D) + ' ' + pad2(h) + ':' + pad2(mi),
+      dateISO: Y + '-' + pad2(M) + '-' + pad2(D) + 'T' + pad2(h) + ':' + pad2(mi) + ':' + pad2(s) + '+09:00',
+      ymd: Y + '.' + pad2(M) + '.' + pad2(D)
+    };
+  }
+  function goalHalf(goalTime){
+    var gt = optInt(goalTime);
+    if (gt === null || gt < 0) return null;
+    var period = Math.floor(gt / 16777216) & 0xFF;
+    if (period === 0) return 1;
+    if (period === 1 || period === 2 || period === 3) return 2;
+    return null;
+  }
+
+  async function fetchJson(url, params, headers, deadline, cacheKey, ttl){
+    if (cacheKey != null) {
+      var cached = cacheGet(cacheKey, ttl);
+      if (cached !== null) return {data: cached, status: 200};
+    }
+    var out = await pacedGet(url, params, headers, deadline);
+    var resp = out ? out.resp : null;
+    if (!resp) return {data: null, status: 0};
+    if (resp.status === 200) {
+      var data;
+      try { data = await resp.json(); } catch(e){ return {data: null, status: 0}; }
+      if (cacheKey != null) cacheSet(cacheKey, data);
+      return {data: data, status: 200};
+    }
+    if (resp.status === 429) return {data: null, status: 429};
+    if (resp.status === 400) return {data: null, status: 400};
+    return {data: null, status: 0};
+  }
+
+  function errResp(status, error, message){
+    return {status: status, body: {ok: false, error: error, message: message}};
+  }
+
+  async function apiScout(nickname, matchtype, limit){
+    var started = nowSec();
+    var deadline = started + OVERALL_BUDGET;
+    var apiKey = getApiKey();
+    if (!apiKey) {
+      return errResp(503, 'missing_key', 'NEXON API 키를 먼저 입력해 주세요. 위의 API 키 입력 칸에 한 번만 넣으면 돼요.');
+    }
+
+    nickname = String(nickname == null ? '' : nickname).trim().split(/\s+/).join(' ').trim();
+    if (!nickname) return errResp(400, 'empty_nickname', '검색할 구단주 닉네임을 입력해 주세요.');
+    nickname = Array.from(nickname).slice(0, 30).join('');
+
+    matchtype = intOr(matchtype, 50);
+    if (!Object.prototype.hasOwnProperty.call(MATCHTYPE_LABELS, matchtype)) matchtype = 50;
+    limit = intOr(limit, MAX_LIMIT);
+    limit = Math.max(1, Math.min(MAX_LIMIT, limit));
+
+    var headers = {'x-nxopen-api-key': apiKey, 'Accept': 'application/json'};
+
+    // 1) nickname -> ouid
+    var idOut = await fetchJson(
+      NEXON_API + '/id',
+      {nickname: nickname},
+      headers,
+      deadline,
+      'ouid:' + nickname.toLowerCase(),
+      OUID_TTL
+    );
+    var idData = idOut.data, idSt = idOut.status;
+    if (idSt === 429) return errResp(429, 'rate_limited', '잠시 후 다시 검색해 주세요 — API 호출 한도');
+    if (idSt === 400) return errResp(404, 'not_found', '구단주를 찾을 수 없어요. 닉네임을 확인해 주세요.');
+    var ouid = isDict(idData) ? idData.ouid : null;
+    if (!ouid) {
+      if (idSt === 200) return errResp(404, 'not_found', '구단주를 찾을 수 없어요. 닉네임을 확인해 주세요.');
+      return errResp(502, 'upstream', 'NEXON API 응답이 없어요. 잠시 후 다시 시도해 주세요.');
+    }
+
+    // 2) basic / maxdivision / match list in parallel (paced)
+    var basicP = fetchJson(NEXON_API + '/user/basic', {ouid: ouid}, headers, deadline, 'basic:' + ouid, USER_TTL);
+    var maxP = fetchJson(NEXON_API + '/user/maxdivision', {ouid: ouid}, headers, deadline, 'maxdiv:' + ouid, USER_TTL);
+    var listP = fetchJson(
+      NEXON_API + '/user/match',
+      {ouid: ouid, matchtype: matchtype, offset: 0, limit: limit},
+      headers,
+      deadline,
+      'matches:' + ouid + ':' + matchtype + ':' + limit,
+      MATCHLIST_TTL
+    );
+    var trio = await Promise.all([basicP, maxP, listP]);
+    var basicOut = trio[0], maxOut = trio[1], listOut = trio[2];
+    var basicData = basicOut.data, basicSt = basicOut.status;
+    var maxdivData = maxOut.data, maxdivSt = maxOut.status;
+    var listData = listOut.data, listSt = listOut.status;
+
+    if (basicSt === 429 || maxdivSt === 429 || listSt === 429) {
+      return errResp(429, 'rate_limited', '잠시 후 다시 검색해 주세요 — API 호출 한도');
+    }
+    if (basicSt !== 200 || !isDict(basicData)) {
+      return errResp(502, 'upstream', '구단주 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+    if (!Array.isArray(maxdivData)) maxdivData = [];
+    if (!Array.isArray(listData)) listData = [];
+
+    var matchIds = listData.filter(function(m){ return typeof m === 'string'; }).slice(0, limit);
+
+    // 3) match details in parallel (each failure skipped gracefully)
+    var details = [];
+    var skipped = 0;
+    if (matchIds.length) {
+      var detailPromises = matchIds.map(function(mid){
+        return fetchJson(NEXON_API + '/match-detail', {matchid: mid}, headers, deadline, 'match:' + mid, MATCH_TTL);
+      });
+      var detailOuts = await Promise.all(detailPromises);
+      var rateHit = false;
+      for (var i = 0; i < detailOuts.length; i++) {
+        var d = detailOuts[i];
+        var hasInfo = isDict(d.data) && d.data.matchInfo &&
+          (!Array.isArray(d.data.matchInfo) || d.data.matchInfo.length > 0);
+        if (hasInfo) {
+          details.push(d.data);
+        } else {
+          skipped++;
+          if (d.status === 429) rateHit = true;
+        }
+      }
+      if (!details.length) {
+        if (rateHit) return errResp(429, 'rate_limited', '잠시 후 다시 검색해 주세요 — API 호출 한도');
+        return errResp(502, 'upstream', '경기 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    }
+
+    var payload = await buildReport(nickname, matchtype, limit, ouid, basicData, maxdivData, details, skipped);
+    return {status: 200, body: payload};
+  }
+
+  /* =========================================================================
+     Report building (ported from app.py)
+     ========================================================================= */
+  function parseRecord(detail, ouid){
+    var info = detail.matchInfo || [];
+    var me = null, opp = null;
+    for (var i = 0; i < info.length; i++) {
+      var x = info[i];
+      if (x && x.ouid === ouid) me = x;
+      else if (opp === null) opp = x;
+    }
+    if (!me) return null;
+    var md = me.matchDetail || {};
+    var sh = me.shoot || {};
+    var pa = me.pass || {};
+    var de = me.defence || {};
+    var osh = (opp || {}).shoot || {};
+    var omd = (opp || {}).matchDetail || {};
+
+    var endType = intOr(md.matchEndType, 0);
+    var result = String(md.matchResult || '').trim();
+    if (result !== '승' && result !== '무' && result !== '패') {
+      var low = result.toLowerCase();
+      result = (low === 'win' || low === '승리') ? '승' : ((low === 'lose' || low === 'loss' || low === '패배') ? '패' : '무');
+    }
+
+    var gf = optInt(sh.goalTotalDisplay);
+    if (gf === null) gf = optInt(sh.goalTotal);
+    var ga = optInt(osh.goalTotalDisplay);
+    if (ga === null) ga = optInt(osh.goalTotal);
+
+    var shots = optInt(sh.shootTotal);
+    var eff = optInt(sh.effectiveShootTotal);
+    var poss = optInt(md.possession);
+    var statsValid = (endType === 0 && shots !== null);
+
+    var myGoals = {1: 0, 2: 0};
+    var sds = me.shootDetail || [];
+    for (var a = 0; a < sds.length; a++) {
+      var s = sds[a];
+      if (isDict(s) && intOr(s.result, 0) === 3) {
+        var h = goalHalf(s.goalTime);
+        if (h) myGoals[h] += 1;
+      }
+    }
+    var oppGoals = {1: 0, 2: 0};
+    var osds = (opp || {}).shootDetail || [];
+    for (var b = 0; b < osds.length; b++) {
+      var os = osds[b];
+      if (isDict(os) && intOr(os.result, 0) === 3) {
+        var oh = goalHalf(os.goalTime);
+        if (oh) oppGoals[oh] += 1;
+      }
+    }
+
+    var players = [];
+    var plist = me.player || [];
+    for (var c = 0; c < plist.length; c++) {
+      var p = plist[c];
+      if (!isDict(p)) continue;
+      var st = p.status || {};
+      var rating = optFloat(st.spRating);
+      players.push({
+        spId: intOr(p.spId, 0),
+        spPosition: intOr(p.spPosition, 0),
+        spGrade: intOr(p.spGrade, 0),
+        rating: rating || 0.0,
+        goal: intOr(st.goal, 0),
+        assist: intOr(st.assist, 0)
+      });
+    }
+
+    var dt = kstInfo(detail.matchDate);
+    return {
+      matchId: String(detail.matchId || ''),
+      date: dt ? dt.date : '',
+      dateISO: dt ? dt.dateISO : '',
+      result: result,
+      gf: gf,
+      ga: ga,
+      opponent: (opp || {}).nickname || '상대 정보 없음',
+      possession: poss,
+      oppPossession: optInt(omd.possession),
+      shots: shots,
+      effectiveShots: eff,
+      passTry: optInt(pa.passTry),
+      passSuccess: optInt(pa.passSuccess),
+      tackleTry: optInt(de.tackleTry),
+      tackleSuccess: optInt(de.tackleSuccess),
+      rating: optFloat(md.averageRating),
+      offside: optInt(md.offsideCount),
+      controllerKey: normCtrl(md.controller),
+      endType: endType,
+      endTypeLabel: END_TYPE_LABEL[endType] || '',
+      statsValid: statsValid,
+      myGoals: myGoals,
+      oppGoals: oppGoals,
+      players: players
+    };
+  }
+
+  function buildTags(summary, ctrlLabel, n){
+    var tags = [];
+    if (n === 0) return tags;
+    function add(t){ if (t && tags.indexOf(t) === -1) tags.push(t); }
+
+    var nv = summary.statsMatches || 0;
+    var poss = summary.avgPossession;
+    var ga = summary.avgGoalsAgainst;
+    var gf = summary.avgGoalsFor;
+    var sa = summary.shotAccuracy;
+    var ash = summary.avgShots;
+    var pa = summary.passAccuracy;
+    var ta = summary.tackleAccuracy;
+    var wr = summary.winRate;
+
+    if (poss !== null && poss !== undefined) {
+      if (poss >= 56) add('점유율 지공형');
+      else if (poss <= 44) add('수비 후 역습형');
+      else add('균형형 점유');
+    }
+    if (ga !== null && ga !== undefined && nv >= 2) {
+      if (ga <= 1.0) add('짠물 수비');
+      else if (ga >= 2.3) add('수비 불안');
+    }
+    if (sa !== null && sa !== undefined && ash !== null && ash !== undefined && ash >= 3) {
+      if (sa >= 52) add('결정력 좋은 슈터');
+      else if (sa <= 32) add('슛 정확도 낮음');
+    }
+    if (ash !== null && ash !== undefined && ash >= 12) add('화력 집중형');
+    var o1 = summary.oppFirstHalfGoals || 0;
+    var o2 = summary.oppSecondHalfGoals || 0;
+    if (o2 >= 3 && o2 - o1 >= 2) add('후반 실점 주의');
+    var m1 = summary.firstHalfGoals || 0;
+    var m2 = summary.secondHalfGoals || 0;
+    if (m2 >= 3 && m2 - m1 >= 2) add('후반 공세 강함');
+    if (pa !== null && pa !== undefined && nv >= 2) {
+      if (pa >= 88) add('패스 정확형');
+      else if (pa <= 70) add('패스 불안');
+    }
+    if (ta !== null && ta !== undefined && ta >= 62) add('적극적 태클 수비');
+    if (gf !== null && gf !== undefined && nv >= 2) {
+      if (gf >= 2.5) add('공격력 좋음');
+      else if (gf <= 1.0) add('득점력 부진');
+    }
+    if (n >= 3 && wr !== null && wr !== undefined) {
+      if (wr >= 66) add('최근 승률 상위');
+      else if (wr <= 25) add('최근 부진');
+    }
+
+    var out = tags.slice(0, 4);
+    var ctrlTag = null;
+    if (ctrlLabel === '키보드' || ctrlLabel === '패드') ctrlTag = ctrlLabel + ' 유저';
+    if (ctrlTag && out.length < 4) out.push(ctrlTag);
+    if (out.length < 2 && n < 3) out.push('표본 적음');
+    return out.slice(0, 4);
+  }
+
+  function buildAdvice(summary, ctrlLabel, n){
+    if (n === 0) return '';
+    var parts = [];
+    var poss = summary.avgPossession;
+    if (poss !== null && poss !== undefined && poss >= 56) {
+      parts.push('공을 오래 잡는 지공형이니 라인을 내리고 역습 뒤 공간을 노리세요.');
+    } else if (poss !== null && poss !== undefined && poss <= 44) {
+      parts.push('점유를 내려놓고 역습하는 상대이니 패스 실수를 줄이고 빌드업을 단단히 하세요.');
+    } else if (poss !== null && poss !== undefined) {
+      parts.push('점유율은 팽팽하니 중원에서 공을 먼저 따내 주도권을 잡으세요.');
+    }
+
+    var ga = summary.avgGoalsAgainst;
+    var sa = summary.shotAccuracy;
+    var ash = summary.avgShots;
+    var o1 = summary.oppFirstHalfGoals || 0;
+    var o2 = summary.oppSecondHalfGoals || 0;
+    var late = (o2 >= 3 && o2 - o1 >= 2);
+
+    if (ga !== null && ga !== undefined && ga >= 2.3) {
+      parts.push('경기당 ' + ga + '실점으로 수비가 약해 적극적으로 슛을 쏟아내세요.');
+    } else if (sa !== null && sa !== undefined && ash !== null && ash !== undefined && sa >= 52 && ash >= 4) {
+      parts.push('유효슛률 ' + sa + '%로 마무리가 날카로워 슛 기회 자체를 줄여야 합니다.');
+    } else if (ga !== null && ga !== undefined && ga <= 1.0 && (summary.statsMatches || 0) >= 2) {
+      parts.push('경기당 ' + ga + '실점의 짠물 수비라 무리한 슛보다 빈 공간 침투를 노리세요.');
+    }
+    if (late) parts.push('후반 실점이 몰리니 후반 교체와 체력 관리에 신경 쓰세요.');
+    if (!parts.length && ctrlLabel === '패드') parts.push('패드 유저라 방향 전환과 드리블이 부드럽습니다.');
+    if (!parts.length) parts.push('기본기가 고른 상대이니 초반 실점 없이 템포를 따라가세요.');
+    return parts.slice(0, 2).join(' ');
+  }
+
+  async function buildReport(nickname, matchtype, limit, ouid, basicData, maxdivData, details, skipped){
+    var metas = await Promise.all([loadSmallMeta('matchtype'), loadSmallMeta('division'), loadSmallMeta('spposition')]);
+    var matchtypeMeta = Array.isArray(metas[0]) ? metas[0] : [];
+    var divisionMeta = Array.isArray(metas[1]) ? metas[1] : [];
+    var positionMeta = Array.isArray(metas[2]) ? metas[2] : [];
+
+    var mtMap = {};
+    for (var mi = 0; mi < matchtypeMeta.length; mi++) {
+      var m = matchtypeMeta[mi];
+      if (isDict(m) && Object.prototype.hasOwnProperty.call(m, 'matchtype')) mtMap[m.matchtype] = m.desc || '';
+    }
+    var divMap = {};
+    for (var di = 0; di < divisionMeta.length; di++) {
+      var dv = divisionMeta[di];
+      if (isDict(dv) && Object.prototype.hasOwnProperty.call(dv, 'divisionId')) divMap[dv.divisionId] = dv.divisionName || '';
+    }
+    var posMap = {};
+    for (var pi = 0; pi < positionMeta.length; pi++) {
+      var ps = positionMeta[pi];
+      if (isDict(ps) && Object.prototype.hasOwnProperty.call(ps, 'spposition')) posMap[ps.spposition] = ps.desc || '';
+    }
+
+    var recs = [];
+    for (var i = 0; i < details.length; i++) {
+      var rec = parseRecord(details[i], ouid);
+      if (rec !== null) recs.push(rec);
+    }
+
+    var n = recs.length;
+    var wins = 0, draws = 0, losses = 0;
+    for (var w = 0; w < recs.length; w++) {
+      if (recs[w].result === '승') wins++;
+      else if (recs[w].result === '무') draws++;
+      else if (recs[w].result === '패') losses++;
+    }
+    var winRate = n ? pyRound(wins / n * 100.0, 1) : null;
+
+    var valid = recs.filter(function(r){ return r.statsValid; });
+    var nv = valid.length;
+
+    var avgGf = avg(valid.map(function(r){ return r.gf !== null ? r.gf : null; }));
+    var avgGa = avg(valid.map(function(r){ return r.ga !== null ? r.ga : null; }));
+    var avgPoss = avg(valid.map(function(r){ return r.possession !== null ? r.possession : null; }));
+    var avgShots = avg(valid.map(function(r){ return r.shots !== null ? r.shots : null; }));
+    var avgEff = avg(valid.map(function(r){ return r.effectiveShots !== null ? r.effectiveShots : null; }));
+
+    function sumField(list, key){
+      var s = 0;
+      for (var x = 0; x < list.length; x++) {
+        if (list[x][key] !== null && list[x][key] !== undefined) s += list[x][key];
+      }
+      return s;
+    }
+    var shotAcc = ratio(sumField(valid, 'effectiveShots'), sumField(valid, 'shots'), 1);
+    var passAcc = ratio(sumField(valid, 'passSuccess'), sumField(valid, 'passTry'), 1);
+    var tackleAcc = ratio(sumField(valid, 'tackleSuccess'), sumField(valid, 'tackleTry'), 1);
+    var avgRating = avg(valid.map(function(r){ return r.rating !== null ? r.rating : null; }));
+    var avgOffside = avg(valid.map(function(r){ return r.offside !== null ? r.offside : null; }));
+
+    var firstHalf = 0, secondHalf = 0, oppFirst = 0, oppSecond = 0;
+    for (var v = 0; v < valid.length; v++) {
+      firstHalf += valid[v].myGoals[1] || 0;
+      secondHalf += valid[v].myGoals[2] || 0;
+      oppFirst += valid[v].oppGoals[1] || 0;
+      oppSecond += valid[v].oppGoals[2] || 0;
+    }
+
+    var summary = {
+      wins: wins,
+      draws: draws,
+      losses: losses,
+      winRate: winRate,
+      avgGoalsFor: roundOrNull(avgGf, 1),
+      avgGoalsAgainst: roundOrNull(avgGa, 1),
+      avgPossession: roundOrNull(avgPoss, 1),
+      avgShots: roundOrNull(avgShots, 1),
+      avgEffectiveShots: roundOrNull(avgEff, 1),
+      shotAccuracy: roundOrNull(shotAcc, 1),
+      passAccuracy: roundOrNull(passAcc, 1),
+      tackleAccuracy: roundOrNull(tackleAcc, 1),
+      avgRating: roundOrNull(avgRating, 2),
+      avgOffside: roundOrNull(avgOffside, 1),
+      firstHalfGoals: firstHalf,
+      secondHalfGoals: secondHalf,
+      oppFirstHalfGoals: oppFirst,
+      oppSecondHalfGoals: oppSecond,
+      matchesAnalyzed: n,
+      statsMatches: nv
+    };
+
+    var counts = {keyboard: 0, pad: 0, etc: 0};
+    for (var k = 0; k < recs.length; k++) counts[recs[k].controllerKey] += 1;
+    var dom = 'pad', best = -1;
+    var ctrlKeys = ['keyboard', 'pad', 'etc'];
+    for (var ck = 0; ck < ctrlKeys.length; ck++) {
+      var key = ctrlKeys[ck];
+      if (counts[key] > best) { best = counts[key]; dom = key; }
+    }
+    var ctrlLabel = CTRL_LABEL[dom];
+
+    var mdEntries = [];
+    var maxdivList = Array.isArray(maxdivData) ? maxdivData : [];
+    for (var e = 0; e < maxdivList.length; e++) {
+      var entry = maxdivList[e];
+      if (!isDict(entry)) continue;
+      var mt = optInt(entry.matchType);
+      var div = optInt(entry.division);
+      var dt = kstInfo(entry.achievementDate);
+      mdEntries.push({
+        matchType: mt,
+        matchTypeName: mtMap[mt] || MATCHTYPE_LABELS[mt] || '',
+        divisionName: divMap[div] || (div === null ? '' : String(div)),
+        date: dt ? dt.ymd : ''
+      });
+    }
+    var selectedDiv = null;
+    for (var sd = 0; sd < mdEntries.length; sd++) {
+      if (mdEntries[sd].matchType === matchtype) { selectedDiv = mdEntries[sd]; break; }
+    }
+    if (selectedDiv === null && matchtype !== 50) {
+      for (var sd2 = 0; sd2 < mdEntries.length; sd2++) {
+        if (mdEntries[sd2].matchType === 50) { selectedDiv = mdEntries[sd2]; break; }
+      }
+    }
+
+    var profile = {
+      nickname: basicData.nickname || nickname,
+      level: optInt(basicData.level),
+      maxDivisionName: selectedDiv ? selectedDiv.divisionName : null,
+      maxDivisionDate: selectedDiv ? selectedDiv.date : null,
+      maxDivisionMatchType: selectedDiv ? selectedDiv.matchType : null,
+      maxDivisions: mdEntries,
+      controller: {
+        type: dom,
+        label: ctrlLabel,
+        counts: {
+          keyboard: counts.keyboard,
+          pad: counts.pad,
+          etc: counts.etc
+        }
+      },
+      matchesAnalyzed: n
+    };
+
+    var tacticsTags = buildTags(summary, ctrlLabel, n);
+    var counterAdvice = buildAdvice(summary, ctrlLabel, n);
+
+    // key players
+    var agg = {};
+    for (var r = 0; r < recs.length; r++) {
+      var players = recs[r].players;
+      for (var p = 0; p < players.length; p++) {
+        var pl = players[p];
+        var sid = pl.spId;
+        if (!sid) continue;
+        var rating = pl.rating;
+        if (rating === null || rating === undefined || rating <= 0) continue;
+        var a = agg[sid];
+        if (!a) {
+          a = {
+            spId: sid,
+            apps: 0,
+            goals: 0,
+            assists: 0,
+            ratingSum: 0.0,
+            positions: new Map(),
+            grade: pl.spGrade
+          };
+          agg[sid] = a;
+        }
+        a.apps += 1;
+        a.goals += pl.goal;
+        a.assists += pl.assist;
+        a.ratingSum += rating;
+        if (pl.spPosition !== 28) {
+          a.positions.set(pl.spPosition, (a.positions.get(pl.spPosition) || 0) + 1);
+        }
+        if (pl.spGrade > a.grade) a.grade = pl.spGrade;
+      }
+    }
+
+    var ranked = [];
+    for (var agKey in agg) {
+      if (!Object.prototype.hasOwnProperty.call(agg, agKey)) continue;
+      var ag = agg[agKey];
+      var avgR = ag.apps ? ag.ratingSum / ag.apps : 0.0;
+      var impact = ag.goals * 2.0 + ag.assists * 1.0 + avgR + ag.apps * 0.05;
+      ranked.push([impact, avgR, ag]);
+    }
+    ranked.sort(function(x, y){
+      if (y[0] !== x[0]) return y[0] - x[0];
+      if (y[1] !== x[1]) return y[1] - x[1];
+      return y[2].apps - x[2].apps;
+    });
+    var top = ranked.slice(0, 3);
+    var names = await spidNames(top.map(function(t){ return t[2].spId; }));
+
+    var keyPlayers = [];
+    for (var idx = 0; idx < top.length; idx++) {
+      var item = top[idx];
+      var ag2 = item[2];
+      var posCode = null;
+      if (ag2.positions.size > 0) {
+        var bestCount = -1;
+        ag2.positions.forEach(function(cnt, code){
+          if (cnt > bestCount) { bestCount = cnt; posCode = code; }
+        });
+      }
+      var posName = (posCode !== null && posMap[posCode]) ? posMap[posCode] : '';
+      if (posCode === 28) posName = 'SUB';
+      keyPlayers.push({
+        rank: idx + 1,
+        spId: ag2.spId,
+        name: names[ag2.spId] || ('선수 ' + ag2.spId),
+        position: posName || '?',
+        grade: ag2.grade,
+        apps: ag2.apps,
+        goals: ag2.goals,
+        assists: ag2.assists,
+        avgRating: pyRound(item[1], 2)
+      });
+    }
+
+    var matchesOut = [];
+    for (var mo = 0; mo < recs.length; mo++) {
+      var rr = recs[mo];
+      var gfS = rr.gf === null ? '?' : String(rr.gf);
+      var gaS = rr.ga === null ? '?' : String(rr.ga);
+      matchesOut.push({
+        matchId: rr.matchId,
+        date: rr.date,
+        dateISO: rr.dateISO,
+        result: rr.result,
+        score: gfS + ':' + gaS,
+        gf: rr.gf,
+        ga: rr.ga,
+        opponent: rr.opponent,
+        possession: rr.possession,
+        shots: rr.shots,
+        effectiveShots: rr.effectiveShots,
+        controller: CTRL_LABEL[rr.controllerKey],
+        endType: rr.endType,
+        endTypeLabel: rr.endTypeLabel,
+        rating: roundOrNull(rr.rating, 2)
+      });
+    }
+
+    var mtNameOut = mtMap[matchtype] || MATCHTYPE_LABELS[matchtype] || '';
+    var message = null;
+    var empty = (n === 0);
+    if (!details.length) message = '최근 ' + mtNameOut + ' 기록이 없어요.';
+    else if (skipped > 0) message = '일부 경기(' + skipped + '판)는 불러오지 못했어요.';
+
+    var payload = {
+      ok: true,
+      query: {
+        nickname: profile.nickname,
+        matchtype: matchtype,
+        matchTypeName: mtNameOut,
+        limit: limit
+      },
+      profile: profile,
+      summary: summary,
+      tacticsTags: tacticsTags,
+      counterAdvice: counterAdvice,
+      keyPlayers: keyPlayers,
+      matches: matchesOut,
+      empty: empty,
+      message: message,
+      skippedMatches: skipped
+    };
+    return fitPayload(payload);
+  }
+
+  function byteLength(str){
+    try {
+      if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str).length;
+    } catch(e){}
+    try { return unescape(encodeURIComponent(str)).length; } catch(e){ return str.length; }
+  }
+
+  function fitPayload(payload){
+    function sizeOf(p){ return byteLength(JSON.stringify(p)); }
+    if (sizeOf(payload) <= RESPONSE_BUDGET) return payload;
+    var slimKeys = ['date', 'result', 'score', 'opponent', 'possession', 'shots', 'controller', 'endType', 'endTypeLabel'];
+    payload.matches = (payload.matches || []).map(function(m){
+      var o = {};
+      for (var i = 0; i < slimKeys.length; i++) o[slimKeys[i]] = m[slimKeys[i]];
+      return o;
+    });
+    if (sizeOf(payload) <= RESPONSE_BUDGET) return payload;
+    payload.matches = payload.matches.slice(0, 5);
+    payload.keyPlayers = (payload.keyPlayers || []).slice(0, 2);
+    return payload;
+  }
+
+  /* =========================================================================
+     UI rendering (same as the mini-app)
+     ========================================================================= */
+  function skeletonHTML(){
+    return '<div class="report" aria-busy="true">' +
+      '<div class="col">' +
+        '<div class="sk"><i class="w45"></i><i class="w30"></i><i class="skv"></i></div>' +
+        '<div class="sk"><i class="w60"></i><i class="skv"></i></div>' +
+        '<div class="sk"><i class="w30"></i><i class="skv"></i><i class="skv"></i><i class="skv"></i></div>' +
+      '</div>' +
+      '<div class="col">' +
+        '<div class="sk"><i class="w45"></i><i class="skv"></i><i class="skv"></i><i class="skv"></i></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function errorTitle(code, status){
+    if (code === 'not_found') return '구단주를 찾을 수 없어요';
+    if (code === 'rate_limited') return '잠시만 기다려 주세요';
+    if (code === 'missing_key') return 'API 키가 필요해요';
+    if (code === 'empty_nickname') return '닉네임을 입력해 주세요';
+    if (status === 429) return '잠시만 기다려 주세요';
+    return '검색하지 못했어요';
+  }
+
+  function errorHTML(err){
+    return '<section class="card notice" role="alert">' +
+      '<span class="nicon" aria-hidden="true"><svg class="glyph" width="20" height="20"><use href="#glyph-alert-circle"></use></svg></span>' +
+      '<div><strong>' + esc(err.title) + '</strong><p>' + esc(err.message) + '</p></div>' +
+    '</section>';
+  }
+
+  function welcomeHTML(){
+    var readyNote = getApiKey() ? '' :
+      '<section class="card notice" style="margin-bottom:14px">' +
+        '<span class="nicon" aria-hidden="true"><svg class="glyph" width="20" height="20"><use href="#glyph-alert-circle"></use></svg></span>' +
+        '<div><strong>NEXON API 키를 한 번만 입력해 주세요</strong>' +
+        '<p>오른쪽 위 API 키 입력 칸에서 넣으면 이 브라우저에만 저장되고, NEXON Open API 호출에만 쓰여요.</p></div>' +
+      '</section>';
+    return readyNote +
+      '<section class="card welcome">' +
+        '<h2>구단주 닉네임으로 상대를 분석해 보세요</h2>' +
+        '<p class="lead">최근 경기 최대 10판을 읽어 승률·점유율·유효슛률·패스·태클 지표와 주요 선수, 한 줄 공략을 정리해요.</p>' +
+        '<ul class="w-list">' +
+          '<li>공식경기 50 · 감독모드 52 · 친선 40 중 골라서 검색</li>' +
+          '<li>검색 한 번에 약 1초, 같은 상대를 다시 찾으면 더 빨라요</li>' +
+          '<li>최근 검색한 구단주는 위에 칩으로 남아 한 번에 다시 볼 수 있어요</li>' +
+        '</ul>' +
+        '<div class="w-actions"><button type="button" class="example-btn" data-nick="정재영">예시 닉네임으로 분석해 보기</button></div>' +
+        '<p class="w-foot">NEXON Open API FC Online 공식 경기 기록 기반 · 경기 데이터는 매시 정각에 갱신돼요</p>' +
+      '</section>';
+  }
+
+  function profileHTML(d){
+    var p = d.profile || {};
+    var s = d.summary || {};
+    var q = d.query || {};
+    var ctrl = p.controller || {type:'etc', label:'기타', counts:{}};
+    var c = ctrl.counts || {};
+    var analyzed = isNum(p.matchesAnalyzed) ? p.matchesAnalyzed : (s.matchesAnalyzed || 0);
+    var tierHtml;
+    if (p.maxDivisionName){
+      var tierLabel = (mtName(p.maxDivisionMatchType) || q.matchTypeName || '') + ' 최고 티어';
+      tierHtml = '<div class="tier"><span class="k">' + esc(tierLabel) + '</span>' +
+        '<strong class="tier-name">' + esc(p.maxDivisionName) + '</strong>' +
+        (p.maxDivisionDate ? '<span class="d num">' + esc(p.maxDivisionDate) + ' 달성</span>' : '') +
+        '</div>';
+    } else {
+      tierHtml = '<div class="tier"><span class="k">최고 티어</span><strong class="tier-name none">기록 없음</strong></div>';
+    }
+    var ctrlCounts = s.matchesAnalyzed ?
+      ('패드 ' + (c.pad || 0) + ' · 키보드 ' + (c.keyboard || 0) + ' · 기타 ' + (c.etc || 0)) : '';
+    return '<section class="card profile">' +
+      '<div class="phead">' +
+        '<div class="who">' +
+          '<h2 class="nick">' + esc(p.nickname || q.nickname || '') + '</h2>' +
+          '<span class="lvl">Lv.' + (isNum(p.level) ? esc(p.level) : '–') + '</span>' +
+        '</div>' +
+        '<span class="ctrl-badge">' + esc(ctrl.label) + ' 유저</span>' +
+      '</div>' +
+      '<div class="prow2">' +
+        tierHtml +
+        (ctrlCounts ? '<div class="ctrl-line"><span class="k">최근 ' + esc(analyzed) + '판 조작 방식</span><span class="v">' + esc(ctrlCounts) + '</span></div>' : '') +
+      '</div>' +
+    '</section>';
+  }
+
+  function tacticsHTML(d){
+    var tags = (d.tacticsTags || []).map(function(t){
+      return '<span class="tag">' + esc(t) + '</span>';
+    }).join('');
+    var advice = d.counterAdvice ? '<div class="advice"><span class="advice-k">한 줄 공략</span><p>' + esc(d.counterAdvice) + '</p></div>' : '';
+    if (!tags && !advice) return '';
+    return '<section class="card tactics">' +
+      (tags ? '<div class="tags">' + tags + '</div>' : '') +
+      advice +
+    '</section>';
+  }
+
+  function tile(label, valueHtml, extra){
+    return '<div class="tile"><span class="lab">' + esc(label) + '</span>' +
+      '<span class="big num">' + valueHtml + '</span>' +
+      (extra ? '<span class="tiny">' + esc(extra) + '</span>' : '') +
+    '</div>';
+  }
+  function pct(v){
+    return isNum(v) ? (v.toFixed(1) + '<span class="unit">%</span>') : '<span class="ndash">–</span>';
+  }
+
+  function metricsHTML(d){
+    var s = d.summary || {};
+    var n = s.matchesAnalyzed || 0, nv = s.statsMatches || 0;
+    if (!n) return '';
+    var wr = isNum(s.winRate) ? s.winRate.toFixed(1) + '<span class="unit">%</span>' : '<span class="ndash">–</span>';
+    var record = (s.wins || 0) + '승 ' + (s.draws || 0) + '무 ' + (s.losses || 0) + '패';
+    var gs = (isNum(s.avgGoalsFor) || isNum(s.avgGoalsAgainst))
+      ? (isNum(s.avgGoalsFor) ? s.avgGoalsFor.toFixed(1) : '–') +
+        '<span class="unit pre">/</span>' +
+        (isNum(s.avgGoalsAgainst) ? s.avgGoalsAgainst.toFixed(1) : '–')
+      : '<span class="ndash">–</span>';
+    var shotExtra = (isNum(s.avgShots) || isNum(s.avgEffectiveShots))
+      ? '평균 슛 ' + f1(s.avgShots) + ' · 유효 ' + f1(s.avgEffectiveShots) : '';
+    var wideTile =
+      '<div class="tile wide"><span class="lab">승 / 무 / 패 · 승률</span>' +
+      '<span class="big num">' + wr + '<span class="rec">' + esc(record) + '</span></span></div>';
+
+    var strip = [];
+    strip.push('<span>오프사이드 <b>' + f1(s.avgOffside) + '</b></span>');
+    strip.push('<span>득점 전반 <b>' + esc(isNum(s.firstHalfGoals) ? s.firstHalfGoals : '–') + '</b> · 후반 <b>' + esc(isNum(s.secondHalfGoals) ? s.secondHalfGoals : '–') + '</b></span>');
+    strip.push('<span>실점 전반 <b>' + esc(isNum(s.oppFirstHalfGoals) ? s.oppFirstHalfGoals : '–') + '</b> · 후반 <b>' + esc(isNum(s.oppSecondHalfGoals) ? s.oppSecondHalfGoals : '–') + '</b></span>');
+
+    return '<section class="card metrics">' +
+      '<h3 class="sec-title">핵심 지표 <span class="sec-sub">최근 ' + esc(n) + '판 · 정상 종료 ' + esc(nv) + '판 기준</span></h3>' +
+      '<div class="mgrid">' +
+        wideTile +
+        tile('평균 득 / 실', gs) +
+        tile('점유율', pct(s.avgPossession)) +
+        tile('유효슛률', pct(s.shotAccuracy), shotExtra) +
+        tile('패스 성공률', pct(s.passAccuracy)) +
+        tile('태클 성공률', pct(s.tackleAccuracy)) +
+        tile('평균 경기 평점', isNum(s.avgRating) ? s.avgRating.toFixed(2) : '<span class="ndash">–</span>') +
+      '</div>' +
+      '<div class="strip">' + strip.join('') + '</div>' +
+    '</section>';
+  }
+
+  function playersHTML(d){
+    var list = d.keyPlayers || [];
+    if (!list.length) return '';
+    var rows = list.map(function(p, i){
+      var grade = (isNum(p.grade) && p.grade > 0) ? (p.grade + '강') : '기본';
+      var stats = (p.apps || 0) + '경기 · ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움';
+      return '<li class="prow">' +
+        '<span class="prank">' + (i + 1) + '</span>' +
+        '<div class="pinfo">' +
+          '<div class="pname"><strong>' + esc(p.name) + '</strong>' +
+            '<span class="pos">' + esc(p.position || '') + '</span>' +
+            '<span class="grade num">' + esc(grade) + '</span></div>' +
+          '<div class="pstats"><span>' + esc(stats) + '</span></div>' +
+        '</div>' +
+        '<div class="prating"><span class="rv">' + f2(p.avgRating) + '</span><small>평점</small></div>' +
+      '</li>';
+    }).join('');
+    return '<section class="card players">' +
+      '<h3 class="sec-title">주요 선수 Top 3 <span class="sec-sub">최근 경기 임팩트 순</span></h3>' +
+      '<ol class="plist">' + rows + '</ol>' +
+    '</section>';
+  }
+
+  function matchesHTML(d){
+    var list = d.matches || [];
+    if (!list.length) return '';
+    var rows = list.map(function(m){
+      var cls = m.result === '승' ? 'win' : (m.result === '패' ? 'loss' : 'draw');
+      var meta = [];
+      if (isNum(m.possession)) meta.push('점유 ' + m.possession + '%');
+      if (isNum(m.shots)) meta.push('슛 ' + m.shots + (isNum(m.effectiveShots) ? '(유효 ' + m.effectiveShots + ')' : ''));
+      if (m.controller) meta.push(m.controller);
+      var endTag = (isNum(m.endType) && m.endType !== 0)
+        ? '<span class="endtag">' + esc(m.endTypeLabel || '종료') + '</span>' : '';
+      return '<li class="mrow">' +
+        '<span class="res ' + cls + '">' + esc(m.result) + '</span>' +
+        '<span class="score num">' + esc(m.score) + '</span>' +
+        '<span class="opp">' + esc(m.opponent) + '</span>' +
+        '<span class="mdate num">' + esc(m.date) + '</span>' +
+        '<span class="mmeta">' + esc(meta.join(' · ')) + endTag + '</span>' +
+      '</li>';
+    }).join('');
+    return '<section class="card matches">' +
+      '<h3 class="sec-title">최근 경기 <span class="sec-sub">' + esc(list.length) + '판 · 최신순</span></h3>' +
+      '<ul class="mlist">' + rows + '</ul>' +
+    '</section>';
+  }
+
+  function reportHTML(d){
+    var q = d.query || {};
+    var msg = d.message ? '<section class="card notice" role="status" style="margin-bottom:14px"><span class="nicon" aria-hidden="true"><svg class="glyph" width="20" height="20"><use href="#glyph-info"></use></svg></span><div><strong>' + esc(d.empty ? (q.matchTypeName || '') + ' 기록이 없어요' : '알림') + '</strong><p>' + esc(d.message) + '</p></div></section>' : '';
+    return msg +
+    '<div class="report">' +
+      '<div class="col">' +
+        profileHTML(d) +
+        tacticsHTML(d) +
+        metricsHTML(d) +
+      '</div>' +
+      '<div class="col">' +
+        playersHTML(d) +
+        matchesHTML(d) +
+      '</div>' +
+    '</div>';
+  }
+
+  function render(){
+    var main = $('#main');
+    var go = $('#goBtn');
+    go.disabled = state.loading;
+    go.textContent = state.loading ? '분석 중' : '분석';
+    if (state.loading){ main.innerHTML = skeletonHTML(); return; }
+    if (state.error){ main.innerHTML = errorHTML(state.error); return; }
+    if (state.data){ main.innerHTML = reportHTML(state.data); return; }
+    main.innerHTML = welcomeHTML();
+  }
+
+  /* ---------- match type pills ---------- */
+  function setMatchtype(mt, rerun){
+    state.matchtype = MT_LABELS[mt] ? +mt : 50;
+    $all('#matchPills .pill').forEach(function(b){
+      var on = +b.getAttribute('data-mt') === state.matchtype;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (rerun && state.nickname && !state.loading) runSearch(state.nickname, state.matchtype);
+  }
+
+  /* ---------- search ---------- */
+  function runSearch(nick, mt){
+    nick = String(nick || '').trim().replace(/\s+/g, ' ');
+    if (!nick){ $('#nickInput').focus(); return; }
+    if (state.loading) return;
+    state.nickname = nick;
+    state.matchtype = MT_LABELS[mt] ? +mt : 50;
+    state.loading = true;
+    state.error = null;
+    state.data = null;
+    render();
+
+    if (!getApiKey()) {
+      state.error = {code:'missing_key', title:'API 키가 필요해요', message:'NEXON API 키를 먼저 입력해 주세요. 위의 API 키 입력 칸에 한 번만 넣으면 돼요.'};
+      state.loading = false;
+      openKeyPanel(true);
+      render();
+      return;
+    }
+
+    var seq = ++searchSeq;
+    apiScout(nick, state.matchtype, MAX_LIMIT)
+      .then(function(out){
+        if (seq !== searchSeq) return;
+        var body = out && out.body;
+        if (!out || out.status !== 200 || !body || body.ok === false){
+          var code = (body && body.error) || '';
+          state.error = {
+            code: code,
+            title: errorTitle(code, out && out.status),
+            message: (body && body.message) || '잠시 후 다시 시도해 주세요.'
+          };
+          if (code === 'missing_key') openKeyPanel(true);
+        } else {
+          state.data = body;
+          saveHistoryEntry(nick, state.matchtype);
+        }
+        state.loading = false;
+        render();
+      })
+      .catch(function(){
+        if (seq !== searchSeq) return;
+        state.error = {code:'network', title:'연결이 끊겼어요', message:'네트워크 상태를 확인하고 다시 시도해 주세요.'};
+        state.loading = false;
+        render();
+      });
+  }
+
+  /* ---------- events ---------- */
+  $('#keyBtn').addEventListener('click', function(){ openKeyPanel(); });
+  $('#keyForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var input = $('#keyInput');
+    var k = input.value.trim();
+    if (!k) {
+      $('#keyStatus').textContent = 'API 키를 입력해 주세요.';
+      input.focus();
+      return;
+    }
+    if (!saveApiKey(k)) {
+      $('#keyStatus').textContent = '브라우저 저장소에 키를 저장하지 못했어요. 시크릿 모드나 저장 금지 설정을 확인해 주세요.';
+      return;
+    }
+    input.value = '';
+    if (state.error && state.error.code === 'missing_key') state.error = null;
+    refreshKeyUI();
+    openKeyPanel(false);
+    render();
+  });
+  $('#keyClear').addEventListener('click', function(){
+    removeApiKey();
+    var input = $('#keyInput'); if (input) input.value = '';
+    if (state.error && state.error.code === 'missing_key') state.error = null;
+    refreshKeyUI();
+    render();
+    openKeyPanel(true);
+  });
+  $('#searchForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (state.loading) return;
+    runSearch($('#nickInput').value, state.matchtype);
+  });
+  $('#matchPills').addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('.pill') : null;
+    if (!btn) return;
+    setMatchtype(btn.getAttribute('data-mt'), true);
+  });
+  $('#historyChips').addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('.chip') : null;
+    if (!btn || state.loading) return;
+    var h = loadHistory();
+    var item = h[+btn.getAttribute('data-i')];
+    if (!item) return;
+    $('#nickInput').value = item.n;
+    setMatchtype(item.m, false);
+    runSearch(item.n, item.m);
+  });
+  $('#clearHistory').addEventListener('click', function(){
+    try { localStorage.removeItem(HIST_KEY); } catch(e){}
+    renderHistory();
+  });
+  $('#main').addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('.example-btn') : null;
+    if (!btn || state.loading) return;
+    var nick = btn.getAttribute('data-nick') || '';
+    $('#nickInput').value = nick;
+    runSearch(nick, state.matchtype);
+  });
+
+  /* ---------- boot ---------- */
+  renderHistory();
+  setMatchtype(50, false);
+  refreshKeyUI();
+  render();
+  if (!getApiKey()) openKeyPanel(true);
+  try {
+    if (getApiKey()) {
+      var fine = window.matchMedia && window.matchMedia('(min-width: 900px) and (pointer: fine)').matches;
+      if (fine) $('#nickInput').focus();
+    }
+  } catch(e){}
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
