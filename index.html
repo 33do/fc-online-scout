@@ -182,6 +182,13 @@ kbd{
   min-width:36px;min-height:36px;border-radius:999px;font-size:15px;font-weight:700;line-height:1;
 }
 .ocr-x:active{background:var(--fill-2);}
+@media (max-width:520px){
+  /* narrow screens: crop thumbnail and close button on one row, result text full width below */
+  .ocr-box{flex-wrap:wrap;align-items:center;}
+  .ocr-thumb{max-height:52px;}
+  .ocr-x{margin-left:auto;}
+  .ocr-body{order:3;flex:1 1 100%;}
+}
 
 /* ---------- main ---------- */
 .main{display:block;}
