@@ -1731,7 +1731,7 @@ kbd{
   var OCR_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
   var OCR_SCALE = 4;              // crop is enlarged 4x before Tesseract reads it
   var OCR_MIN_CONF = 55;          // below this we fill the box but ask for a check
-  var ocrSeq = 0, ocrWorkerK = null, ocrWorkerE = null, ocrScriptP = null;
+  var ocrSeq = 0, ocrStage = 0, ocrWorkerK = null, ocrWorkerE = null, ocrScriptP = null;
 
   function loadTesseractScript(){
     if (window.Tesseract) return Promise.resolve(window.Tesseract);
@@ -1906,9 +1906,13 @@ kbd{
   function ocrLogger(m){
     if (!m || !m.status) return;
     var box = $('#ocrBox'); if (!box || box.hidden) return;
-    if (m.status === 'recognizing text') setOcrStatus('상대 구단주명 읽는 중…', { busy: true });
-    else if (m.status.indexOf('loading language') === 0) setOcrStatus('글자 인식 모델 불러오는 중… (처음 한 번만)', { busy: true });
-    else if (m.status.indexOf('loading tesseract core') === 0 || m.status.indexOf('initializing') === 0) setOcrStatus('OCR 엔진 불러오는 중…', { busy: true });
+    var stage = 0, msg = '';
+    if (m.status === 'recognizing text') { stage = 3; msg = '상대 구단주명 읽는 중…'; }
+    else if (m.status.indexOf('loading language') === 0) { stage = 2; msg = '글자 인식 모델 불러오는 중… (처음 한 번만)'; }
+    else if (m.status.indexOf('loading tesseract core') === 0 || m.status.indexOf('initializing') === 0) { stage = 1; msg = 'OCR 엔진 불러오는 중…'; }
+    if (!msg || stage < ocrStage) return;      /* keep the progress steps moving forward */
+    ocrStage = stage;
+    setOcrStatus(msg, { busy: true });
   }
 
   function handleCaptureFile(file){
@@ -1952,6 +1956,7 @@ kbd{
     }
     if (seq !== ocrSeq) return;
     try {
+      ocrStage = 0;
       if (!ocrWorkerK) {
         ocrWorkerK = await T.createWorker('kor+eng', 1, { logger: ocrLogger });
         await ocrWorkerK.setParameters({ tessedit_pageseg_mode: '7', preserve_interword_spaces: '1' });
@@ -1986,7 +1991,11 @@ kbd{
         return;
       }
       var input = $('#nickInput');
-      if (input) input.value = name;
+      if (input) {
+        input.value = name;
+        /* desktop: put the caret here so a wrong letter can be fixed and submitted right away */
+        try { if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) input.focus(); } catch(e){}
+      }
       var hasKey = !!getApiKey();
       var sure = fused.conf >= OCR_MIN_CONF;
       var note, autoSearch = false;
